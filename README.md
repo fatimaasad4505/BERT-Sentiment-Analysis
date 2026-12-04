@@ -27,7 +27,7 @@ Notebook: `notebooks/01_eda.ipynb` (helpers in `src/eda.py`); figures in `result
 - Classes are balanced in every split (train 11,188 neg / 11,223 pos; test 12,500 / 12,500); the only widespread noise is `<br />` (58.6% of train reviews).
 - Length is the key constraint: median 222 BERT tokens, but 41.3% of train reviews exceed 256 tokens and 13.3% exceed 512; truncation at 256 / 512 discards 31.8% / 11.0% of all tokens.
 - Length is unrelated to sentiment (Mann-Whitney p = 0.90, rank-biserial r = 0.001), so truncation should not bias one class.
-- Raw word frequencies are generic and shared across classes; log-odds surfaces evaluative words (unwatchable, waste) but also film-specific names. Negations (`not worth`: 174 neg vs 11 pos) carry signal and are kept.
+- Raw word frequencies are generic and shared across classes; weighted log-odds z-scores (informative Dirichlet prior, df >= 20) surface evaluative words. Negations (`not worth`: 174 neg vs 11 pos) carry signal and are kept.
 
 ![BERT token length distribution (train)](results/figures/eda/03_token_length_hist.png)
 

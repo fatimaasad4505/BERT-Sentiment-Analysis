@@ -67,6 +67,27 @@ def test_clean_classical_cannot_and_shant():
     assert "cannot" in clean_classical("I can't go").split()
     assert "not" in clean_classical("I shan't go").split()
 
+def test_clean_classical_drops_possessive_s():
+    assert "s" not in clean_classical("The film's ending").split()
+
+
+def test_clean_classical_drops_single_letters():
+    toks = clean_classical("I'm sure it's fine").split()
+    assert not {"i", "m", "s"} & set(toks)
+    assert "sure" in toks
+
+
+def test_clean_classical_drops_contraction_fragments():
+    toks = clean_classical("You've seen it, we'll see, they're here").split()
+    assert not {"ve", "ll", "re"} & set(toks)
+    assert "seen" in toks
+
+
+def test_clean_classical_keeps_no_and_not():
+    toks = clean_classical("No, I didn't").split()
+    assert "no" in toks and "not" in toks
+
+
 
 # ------------------------------------------------------------------ dedupe
 def test_dedupe_same_label_keeps_one():

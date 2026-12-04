@@ -54,7 +54,7 @@ at None/0); long GPU training goes in `src/train.py` with a `__main__` guard.
 `review_id, text, text_clean, label` (label int64), sorted by `review_id` (`train_00000`, `test_00000`, ... using the original HF index).
 - `text`: raw review, untouched.
 - `text_clean`: `clean_light(text)` — HTML `<br />` → space, entities unescaped, whitespace collapsed. **Use for BERT and display.**
-- `clean_classical(text)`: lowercase, contractions expanded, letters only, stop words removed except `NEGATIONS`. **For TF-IDF only**; computed on the fly, not stored.
+- `clean_classical(text)`: lowercase, contractions expanded, letters only, then single-letter tokens and `CONTRACTION_FRAGMENTS` (`ve`, `re`, `ll`) dropped (so `film's` → `film`, not `film s`), then stop words removed except `NEGATIONS` (negations always survive; `n't` is expanded to `not` first). **For TF-IDF only**; computed on the fly, not stored.
 Train is deduplicated (key = `clean_light(text).lower()`; conflicting-label groups dropped entirely, else first kept);
 val is a stratified 10% of deduped train (seed 42); test is never filtered.
 `results/data_split_manifest.json` (committed) records counts, dedupe stats, library versions, fingerprints and SHA-256 hashes.

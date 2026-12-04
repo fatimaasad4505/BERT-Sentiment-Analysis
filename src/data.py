@@ -39,6 +39,8 @@ MANIFEST_NAME = "split_manifest.json"
 NEGATIONS: frozenset[str] = frozenset(
     {"no", "not", "nor", "never", "none", "nothing", "nobody", "nowhere", "neither", "cannot"}
 )
+# Tokens left behind when apostrophes become spaces ("you've" -> "you ve"); dropped in clean_classical.
+CONTRACTION_FRAGMENTS: frozenset[str] = frozenset({"ve", "re", "ll"})
 CLASSICAL_STOP_WORDS: frozenset[str] = frozenset(ENGLISH_STOP_WORDS) - NEGATIONS
 
 _BR_RE = re.compile(r"<br\s*/?>", flags=re.IGNORECASE)
@@ -80,13 +82,22 @@ def clean_light(text: str) -> str:
 
 
 def clean_classical(text: str) -> str:
-    """Aggressive cleaning for TF-IDF baselines. Negations are always kept."""
+    """Aggressive cleaning for TF-IDF baselines. Negations are always kept.
+
+    After non-letters become spaces, single-letter tokens and CONTRACTION_FRAGMENTS (ve/re/ll) are
+    dropped, so "film's" -> "film" rather than "film s". Negations survive every filter.
+    """
     text = clean_light(text).lower()
     text = text.replace("’", "'").replace("‘", "'")
     text = text.replace("won't", "will not").replace("can't", "cannot")
     text = text.replace("shan't", "shall not").replace("n't", " not")
     text = _NON_ALPHA_RE.sub(" ", text)
-    tokens = [t for t in text.split() if t not in CLASSICAL_STOP_WORDS]
+    tokens = [
+        t
+        for t in text.split()
+        if t in NEGATIONS
+        or (len(t) > 1 and t not in CONTRACTION_FRAGMENTS and t not in CLASSICAL_STOP_WORDS)
+    ]
     return " ".join(tokens)
 
 

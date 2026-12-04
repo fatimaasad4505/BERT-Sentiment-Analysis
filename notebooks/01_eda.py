@@ -305,7 +305,9 @@ md(
 # ## 6. Frequent words and bigrams per class (train, `clean_classical` text)
 #
 # **Question:** which words and bigrams are most frequent per class, and which are genuinely
-# *distinctive* (log-odds ratio, add-1 smoothing, words with total train count ≥ 50)?
+# *distinctive* (weighted log-odds z-score with an informative Dirichlet prior, Monroe et al. 2008,
+# words appearing in ≥ 20 train reviews)? `clean_classical` now drops single letters and `ve/re/ll`
+# fragments, so `film's` becomes `film` (no stray `s` token).
 
 # %%
 assert (train["review_id"].str.startswith("train_")).all()  # content analysis: train only
@@ -317,6 +319,7 @@ top_uni = {"positive": eda.top_n(uni_pos, 20), "negative": eda.top_n(uni_neg, 20
 top_bi = {"positive": eda.top_n(bi_pos, 20), "negative": eda.top_n(bi_neg, 20)}
 summary["top_unigrams"] = {k: v.to_dict("records") for k, v in top_uni.items()}
 summary["top_bigrams"] = {k: v.to_dict("records") for k, v in top_bi.items()}
+summary["top20_unigram_overlap"] = len(set(top_uni["positive"]["term"]) & set(top_uni["negative"]["term"]))
 display(pd.concat({k: v.set_index("term")["count"] for k, v in top_uni.items()}, axis=1).fillna(0).astype(int))
 
 # %%
@@ -326,31 +329,51 @@ show(eda.plot_top_terms(top_bi["positive"], top_bi["negative"],
                         EDA_FIGURES_DIR / "07_top_bigrams.png", "bigrams"))
 
 # %%
-lo = eda.log_odds_table(uni_pos, uni_neg, min_total=50)
-dist = eda.top_distinctive(lo, 20)
-summary["distinctive_words"] = {k: v.to_dict("records") for k, v in dist.items()}
-summary["log_odds_vocab_size_min50"] = len(lo)
-display(pd.concat(dist, axis=1).round(3))
+# Primary method: weighted log-odds with informative Dirichlet prior (z-score), document freq >= 20.
+wlo = eda.weighted_log_odds_table(cl_pos, cl_neg, min_df=20)
+dist = eda.top_distinctive(wlo, 20, col="z")
+summary["distinctive_words"] = {
+    k: v[["word", "z", "delta"]].to_dict("records") for k, v in dist.items()
+}
+summary["distinctive_words_method"] = (
+    "weighted log-odds, informative Dirichlet prior (Monroe, Colaresi & Quinn 2008); "
+    "train only; document frequency >= 20"
+)
+summary["distinctive_vocab_size_df20"] = len(wlo)
+display(pd.concat({k: v[["word", "z", "delta"]] for k, v in dist.items()}, axis=1).round(3))
 show(eda.plot_distinctive_words(dist["positive"], dist["negative"],
                                 EDA_FIGURES_DIR / "08_distinctive_words.png"))
 
+# %% [markdown]
+# **Comparison: the old method.** Add-1 smoothed log-odds with a minimum total count of 50.
+
+# %%
+lo = eda.log_odds_table(uni_pos, uni_neg, min_total=50)
+dist_old = eda.top_distinctive(lo, 10)
+summary["distinctive_words_smoothed_logodds_top10"] = {
+    k: v[["word", "log_odds"]].to_dict("records") for k, v in dist_old.items()
+}
+display(pd.concat({k: v[["word", "log_odds"]] for k, v in dist_old.items()}, axis=1).round(3))
+md(
+    "Smoothed log-odds ranks rare, class-exclusive words (film-specific names) highest because it "
+    "ignores how much evidence a count provides; the z-score divides by its standard error, so "
+    "frequent words with a consistent class skew outrank rare names, which is why it is used instead."
+)
+
 # %%
 shared = set(top_uni["positive"]["term"]) & set(top_uni["negative"]["term"])
-generic = [w for w in ("movie", "film", "s", "not") if w in shared]
+generic = [w for w in ("movie", "film", "not", "like") if w in shared]
 md(
     f"**Answer.** Raw frequency is dominated by generic words shared by both classes: "
-    f"{len(shared)} of the top-20 unigrams appear in both lists, including {', '.join(f'`{w}`' for w in generic)} "
-    f"(positive vs negative counts: `film` {uni_pos['film']:,} vs {uni_neg['film']:,}; `movie` "
-    f"{uni_pos['movie']:,} vs {uni_neg['movie']:,}). The token `s` ({uni_pos['s']:,} / {uni_neg['s']:,}) is an artefact "
-    f"of `clean_classical` turning `film's` / `it's` into `film s` / `it s`. Bigrams such as "
-    f"`{top_bi['positive'].loc[0, 'term']}` and `{top_bi['negative'].loc[0, 'term']}` show how "
-    f"often negation occurs in both classes. The log-odds view removes this shared mass and "
-    f"surfaces words that actually separate the classes: {len(lo):,} words pass the count ≥ 50 "
-    f"filter; the most positive-leaning are {', '.join(dist['positive']['word'][:5])} and the most "
-    f"negative-leaning {', '.join(dist['negative']['word'][:5])}. Note that many top entries are "
-    f"proper names tied to a handful of films, so they would generalise poorly; evaluative words "
-    f"(e.g. {', '.join(w for w in dist['negative']['word'] if w in {'unwatchable', 'waste', 'pointless', 'unfunny', 'incoherent'})}) "
-    f"are the transferable signal."
+    f"{len(shared)} of the top-20 unigrams appear in both lists, including "
+    f"{', '.join(f'`{w}`' for w in generic)} (positive vs negative counts: `film` "
+    f"{uni_pos['film']:,} vs {uni_neg['film']:,}; `movie` {uni_pos['movie']:,} vs "
+    f"{uni_neg['movie']:,}). The stray `s` token is gone after the `clean_classical` fix. Bigrams "
+    f"such as `{top_bi['positive'].loc[0, 'term']}` and `{top_bi['negative'].loc[0, 'term']}` show "
+    f"how often negation occurs in both classes. The weighted log-odds z-score removes the shared "
+    f"mass: {len(wlo):,} words pass the document-frequency ≥ 20 filter; the most positive-leaning "
+    f"are {', '.join(dist['positive']['word'][:5])} and the most negative-leaning "
+    f"{', '.join(dist['negative']['word'][:5])}."
 )
 
 # %% [markdown]
@@ -359,7 +382,7 @@ md(
 # **Question:** what does the vocabulary of each class look like once the domain words
 # `movie, movies, film, films, one, br` are removed? (Clouds use `clean_classical` unigram
 # frequencies, max 150 words, `random_state=42`. No other words are removed, so `not` and the
-# `s` artefact from section 6 may appear.)
+# `not` may appear.)
 
 # %%
 wc_pos = eda.unigram_counts(cl_pos, exclude=eda.DOMAIN_WORDS)
@@ -372,7 +395,7 @@ md(
     f"**Answer.** After removing the domain words, the clouds are still dominated by high-frequency "
     f"generic terms (top positive: {', '.join(t for t, _ in wc_pos.most_common(5))}; top negative: "
     f"{', '.join(t for t, _ in wc_neg.most_common(5))}), so frequency clouds are only weakly "
-    f"discriminative — consistent with the log-odds analysis, which is the more informative view."
+    f"discriminative — consistent with the weighted log-odds analysis, which is the more informative view."
 )
 
 # %% [markdown]
@@ -389,7 +412,7 @@ for _, r in samples.iterrows():
     print()
 
 # %%
-dist50 = eda.top_distinctive(lo, 50)
+dist50 = eda.top_distinctive(wlo, 50, col="z")
 cand = eda.contradiction_candidates(
     train, train["classical"], dist50["positive"]["word"], dist50["negative"]["word"],
     top_k=3, max_chars=1500,

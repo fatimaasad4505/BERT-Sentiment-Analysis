@@ -233,10 +233,6 @@
   "top_unigrams": {
     "positive": [
       {
-        "term": "s",
-        "count": 30563
-      },
-      {
         "term": "not",
         "count": 23704
       },
@@ -311,16 +307,16 @@
       {
         "term": "films",
         "count": 3375
+      },
+      {
+        "term": "think",
+        "count": 3303
       }
     ],
     "negative": [
       {
         "term": "not",
         "count": 30878
-      },
-      {
-        "term": "s",
-        "count": 28767
       },
       {
         "term": "movie",
@@ -393,6 +389,10 @@
       {
         "term": "way",
         "count": 3574
+      },
+      {
+        "term": "think",
+        "count": 3272
       }
     ]
   },
@@ -400,23 +400,11 @@
     "positive": [
       {
         "term": "does not",
-        "count": 2343
+        "count": 2345
       },
       {
         "term": "did not",
-        "count": 1969
-      },
-      {
-        "term": "s not",
-        "count": 968
-      },
-      {
-        "term": "film s",
-        "count": 814
-      },
-      {
-        "term": "ve seen",
-        "count": 775
+        "count": 1973
       },
       {
         "term": "not know",
@@ -424,15 +412,11 @@
       },
       {
         "term": "movie not",
-        "count": 632
+        "count": 674
       },
       {
         "term": "film not",
-        "count": 575
-      },
-      {
-        "term": "movie s",
-        "count": 511
+        "count": 609
       },
       {
         "term": "not like",
@@ -440,7 +424,7 @@
       },
       {
         "term": "not really",
-        "count": 482
+        "count": 484
       },
       {
         "term": "new york",
@@ -448,7 +432,7 @@
       },
       {
         "term": "not seen",
-        "count": 406
+        "count": 408
       },
       {
         "term": "special effects",
@@ -460,15 +444,7 @@
       },
       {
         "term": "not just",
-        "count": 363
-      },
-      {
-        "term": "s just",
-        "count": 359
-      },
-      {
-        "term": "s character",
-        "count": 356
+        "count": 365
       },
       {
         "term": "year old",
@@ -476,81 +452,81 @@
       },
       {
         "term": "good movie",
-        "count": 343
+        "count": 345
+      },
+      {
+        "term": "years ago",
+        "count": 337
+      },
+      {
+        "term": "real life",
+        "count": 334
+      },
+      {
+        "term": "not want",
+        "count": 323
+      },
+      {
+        "term": "great movie",
+        "count": 314
+      },
+      {
+        "term": "sci fi",
+        "count": 305
+      },
+      {
+        "term": "pretty good",
+        "count": 284
       }
     ],
     "negative": [
       {
         "term": "did not",
-        "count": 3023
+        "count": 3025
       },
       {
         "term": "does not",
         "count": 2989
       },
       {
-        "term": "s not",
-        "count": 1288
-      },
-      {
-        "term": "ve seen",
-        "count": 986
-      },
-      {
         "term": "movie not",
-        "count": 967
+        "count": 1037
       },
       {
         "term": "not know",
-        "count": 885
-      },
-      {
-        "term": "film s",
-        "count": 731
+        "count": 887
       },
       {
         "term": "waste time",
-        "count": 677
-      },
-      {
-        "term": "s just",
-        "count": 675
+        "count": 683
       },
       {
         "term": "not good",
-        "count": 642
-      },
-      {
-        "term": "movie s",
-        "count": 624
+        "count": 643
       },
       {
         "term": "not really",
-        "count": 624
+        "count": 630
       },
       {
         "term": "special effects",
-        "count": 611
+        "count": 612
       },
       {
         "term": "just not",
-        "count": 606
+        "count": 608
+      },
+      {
+        "term": "film not",
+        "count": 597
       },
       {
         "term": "not bad",
-        "count": 588
+        "count": 590
       },
       {
         "term": "not make",
         "count": 563
-      },
-      {
-        "term": "film not",
-        "count": 559
-      },
-      {
-        "term": "m not",
-        "count": 550
       },
       {
         "term": "low budget",
@@ -558,299 +534,371 @@
       },
       {
         "term": "looks like",
-        "count": 533
+        "count": 534
+      },
+      {
+        "term": "movie just",
+        "count": 481
+      },
+      {
+        "term": "not think",
+        "count": 480
+      },
+      {
+        "term": "year old",
+        "count": 475
+      },
+      {
+        "term": "not like",
+        "count": 429
+      },
+      {
+        "term": "not funny",
+        "count": 418
+      },
+      {
+        "term": "bad movie",
+        "count": 407
       }
     ]
   },
+  "top20_unigram_overlap": 15,
   "distinctive_words": {
     "positive": [
       {
+        "word": "great",
+        "z": 20.8646,
+        "delta": 0.27
+      },
+      {
+        "word": "excellent",
+        "z": 14.8303,
+        "delta": 0.4061
+      },
+      {
+        "word": "best",
+        "z": 14.501,
+        "delta": 0.2222
+      },
+      {
+        "word": "wonderful",
+        "z": 14.2003,
+        "delta": 0.4326
+      },
+      {
+        "word": "love",
+        "z": 13.9534,
+        "delta": 0.2129
+      },
+      {
+        "word": "perfect",
+        "z": 11.5721,
+        "delta": 0.3576
+      },
+      {
+        "word": "amazing",
+        "z": 11.5062,
+        "delta": 0.3961
+      },
+      {
+        "word": "beautiful",
+        "z": 11.1232,
+        "delta": 0.2931
+      },
+      {
+        "word": "life",
+        "z": 10.6784,
+        "delta": 0.1607
+      },
+      {
+        "word": "favorite",
+        "z": 10.4887,
+        "delta": 0.3693
+      },
+      {
+        "word": "loved",
+        "z": 10.4788,
+        "delta": 0.3439
+      },
+      {
+        "word": "brilliant",
+        "z": 10.1812,
+        "delta": 0.3629
+      },
+      {
+        "word": "fantastic",
+        "z": 9.6613,
+        "delta": 0.4277
+      },
+      {
+        "word": "superb",
+        "z": 9.5949,
+        "delta": 0.4665
+      },
+      {
+        "word": "today",
+        "z": 9.3996,
+        "delta": 0.327
+      },
+      {
+        "word": "performance",
+        "z": 9.1039,
+        "delta": 0.2067
+      },
+      {
+        "word": "highly",
+        "z": 9.0894,
+        "delta": 0.3312
+      },
+      {
+        "word": "young",
+        "z": 8.9256,
+        "delta": 0.1802
+      },
+      {
+        "word": "world",
+        "z": 8.8276,
+        "delta": 0.1735
+      },
+      {
+        "word": "heart",
+        "z": 8.2762,
+        "delta": 0.284
+      }
+    ],
+    "negative": [
+      {
+        "word": "bad",
+        "z": -32.0762,
+        "delta": -0.4141
+      },
+      {
+        "word": "worst",
+        "z": -23.3638,
+        "delta": -0.5723
+      },
+      {
+        "word": "not",
+        "z": -20.7459,
+        "delta": -0.1026
+      },
+      {
+        "word": "awful",
+        "z": -18.3147,
+        "delta": -0.5607
+      },
+      {
+        "word": "waste",
+        "z": -18.2395,
+        "delta": -0.6063
+      },
+      {
+        "word": "no",
+        "z": -18.1851,
+        "delta": -0.1972
+      },
+      {
+        "word": "movie",
+        "z": -17.387,
+        "delta": -0.1009
+      },
+      {
+        "word": "just",
+        "z": -15.6768,
+        "delta": -0.1435
+      },
+      {
+        "word": "stupid",
+        "z": -15.6702,
+        "delta": -0.4775
+      },
+      {
+        "word": "terrible",
+        "z": -15.5798,
+        "delta": -0.4801
+      },
+      {
+        "word": "boring",
+        "z": -15.2192,
+        "delta": -0.4424
+      },
+      {
+        "word": "worse",
+        "z": -15.1266,
+        "delta": -0.4942
+      },
+      {
+        "word": "nothing",
+        "z": -14.6069,
+        "delta": -0.2745
+      },
+      {
+        "word": "horrible",
+        "z": -14.1726,
+        "delta": -0.5142
+      },
+      {
+        "word": "poor",
+        "z": -13.7904,
+        "delta": -0.3942
+      },
+      {
+        "word": "minutes",
+        "z": -13.6474,
+        "delta": -0.3092
+      },
+      {
+        "word": "crap",
+        "z": -12.7426,
+        "delta": -0.4992
+      },
+      {
+        "word": "supposed",
+        "z": -12.5983,
+        "delta": -0.4007
+      },
+      {
+        "word": "plot",
+        "z": -12.4284,
+        "delta": -0.187
+      },
+      {
+        "word": "poorly",
+        "z": -11.926,
+        "delta": -0.5643
+      }
+    ]
+  },
+  "distinctive_words_method": "weighted log-odds, informative Dirichlet prior (Monroe, Colaresi & Quinn 2008); train only; document frequency >= 20",
+  "distinctive_vocab_size_df20": 10872,
+  "distinctive_words_smoothed_logodds_top10": {
+    "positive": [
+      {
         "word": "edie",
-        "count_pos": 101,
-        "count_neg": 0,
-        "log_odds": 4.5905
+        "log_odds": 4.589
       },
       {
         "word": "din",
-        "count_pos": 71,
-        "count_neg": 0,
-        "log_odds": 4.2422
+        "log_odds": 4.2407
       },
       {
         "word": "antwone",
-        "count_pos": 70,
-        "count_neg": 0,
-        "log_odds": 4.2282
+        "log_odds": 4.2267
       },
       {
         "word": "gunga",
-        "count_pos": 62,
-        "count_neg": 0,
-        "log_odds": 4.1087
+        "log_odds": 4.1071
       },
       {
         "word": "goldsworthy",
-        "count_pos": 58,
-        "count_neg": 0,
-        "log_odds": 4.0431
+        "log_odds": 4.0415
       },
       {
         "word": "gypo",
-        "count_pos": 53,
-        "count_neg": 0,
-        "log_odds": 3.9545
+        "log_odds": 3.953
       },
       {
         "word": "flavia",
-        "count_pos": 51,
-        "count_neg": 0,
-        "log_odds": 3.9168
+        "log_odds": 3.9152
       },
       {
         "word": "paulie",
-        "count_pos": 101,
-        "count_neg": 1,
-        "log_odds": 3.8974
+        "log_odds": 3.8958
       },
       {
         "word": "felix",
-        "count_pos": 106,
-        "count_neg": 2,
-        "log_odds": 3.5398
+        "log_odds": 3.5382
       },
       {
         "word": "gundam",
-        "count_pos": 90,
-        "count_neg": 2,
-        "log_odds": 3.3778
-      },
-      {
-        "word": "kolchak",
-        "count_pos": 73,
-        "count_neg": 2,
-        "log_odds": 3.171
-      },
-      {
-        "word": "fido",
-        "count_pos": 75,
-        "count_neg": 3,
-        "log_odds": 2.91
-      },
-      {
-        "word": "capote",
-        "count_pos": 55,
-        "count_neg": 2,
-        "log_odds": 2.8923
-      },
-      {
-        "word": "excellently",
-        "count_pos": 55,
-        "count_neg": 2,
-        "log_odds": 2.8923
-      },
-      {
-        "word": "winchester",
-        "count_pos": 54,
-        "count_neg": 2,
-        "log_odds": 2.8743
-      },
-      {
-        "word": "hayworth",
-        "count_pos": 53,
-        "count_neg": 2,
-        "log_odds": 2.8559
-      },
-      {
-        "word": "biko",
-        "count_pos": 85,
-        "count_neg": 4,
-        "log_odds": 2.8105
-      },
-      {
-        "word": "cal",
-        "count_pos": 50,
-        "count_neg": 2,
-        "log_odds": 2.7988
-      },
-      {
-        "word": "vance",
-        "count_pos": 67,
-        "count_neg": 3,
-        "log_odds": 2.7988
-      },
-      {
-        "word": "laputa",
-        "count_pos": 48,
-        "count_neg": 2,
-        "log_odds": 2.7587
+        "log_odds": 3.3762
       }
     ],
     "negative": [
       {
         "word": "boll",
-        "count_pos": 0,
-        "count_neg": 129,
-        "log_odds": -4.902
+        "log_odds": -4.9035
       },
       {
         "word": "uwe",
-        "count_pos": 0,
-        "count_neg": 90,
-        "log_odds": -4.5453
+        "log_odds": -4.5469
       },
       {
         "word": "beowulf",
-        "count_pos": 1,
-        "count_neg": 59,
-        "log_odds": -3.4357
+        "log_odds": -3.4372
       },
       {
         "word": "thunderbirds",
-        "count_pos": 1,
-        "count_neg": 57,
-        "log_odds": -3.4018
+        "log_odds": -3.4033
       },
       {
         "word": "seagal",
-        "count_pos": 4,
-        "count_neg": 132,
-        "log_odds": -3.3154
+        "log_odds": -3.3169
       },
       {
         "word": "mst",
-        "count_pos": 7,
-        "count_neg": 162,
-        "log_odds": -3.0488
+        "log_odds": -3.0503
       },
       {
         "word": "gamera",
-        "count_pos": 2,
-        "count_neg": 55,
-        "log_odds": -2.9612
+        "log_odds": -2.9627
       },
       {
         "word": "unwatchable",
-        "count_pos": 4,
-        "count_neg": 92,
-        "log_odds": -2.9576
+        "log_odds": -2.9592
       },
       {
         "word": "stinker",
-        "count_pos": 4,
-        "count_neg": 89,
-        "log_odds": -2.9248
+        "log_odds": -2.9264
       },
       {
         "word": "ariel",
-        "count_pos": 2,
-        "count_neg": 52,
-        "log_odds": -2.9061
-      },
-      {
-        "word": "dreck",
-        "count_pos": 3,
-        "count_neg": 68,
-        "log_odds": -2.8823
-      },
-      {
-        "word": "incoherent",
-        "count_pos": 6,
-        "count_neg": 117,
-        "log_odds": -2.8592
-      },
-      {
-        "word": "waste",
-        "count_pos": 89,
-        "count_neg": 1227,
-        "log_odds": -2.6478
-      },
-      {
-        "word": "unfunny",
-        "count_pos": 16,
-        "count_neg": 227,
-        "log_odds": -2.6306
-      },
-      {
-        "word": "flimsy",
-        "count_pos": 3,
-        "count_neg": 52,
-        "log_odds": -2.6185
-      },
-      {
-        "word": "dillinger",
-        "count_pos": 3,
-        "count_neg": 49,
-        "log_odds": -2.5602
-      },
-      {
-        "word": "turd",
-        "count_pos": 3,
-        "count_neg": 48,
-        "log_odds": -2.54
-      },
-      {
-        "word": "yawn",
-        "count_pos": 4,
-        "count_neg": 60,
-        "log_odds": -2.5359
-      },
-      {
-        "word": "pointless",
-        "count_pos": 36,
-        "count_neg": 414,
-        "log_odds": -2.4518
-      },
-      {
-        "word": "blah",
-        "count_pos": 14,
-        "count_neg": 165,
-        "log_odds": -2.4384
+        "log_odds": -2.9077
       }
     ]
   },
-  "log_odds_vocab_size_min50": 6348,
   "contradiction_candidates": [
     {
-      "review_id": "train_00175",
+      "review_id": "train_09688",
       "label": 0,
-      "score": 3,
+      "score": 13,
       "n_own": 0,
-      "n_opposite": 3
+      "n_opposite": 13
     },
     {
-      "review_id": "train_02386",
+      "review_id": "train_07758",
       "label": 0,
-      "score": 3,
+      "score": 12,
+      "n_own": 5,
+      "n_opposite": 17
+    },
+    {
+      "review_id": "train_11271",
+      "label": 0,
+      "score": 10,
+      "n_own": 2,
+      "n_opposite": 12
+    },
+    {
+      "review_id": "train_15060",
+      "label": 1,
+      "score": 21,
       "n_own": 1,
-      "n_opposite": 4
+      "n_opposite": 22
     },
     {
-      "review_id": "train_02825",
-      "label": 0,
-      "score": 3,
-      "n_own": 0,
-      "n_opposite": 3
-    },
-    {
-      "review_id": "train_13632",
+      "review_id": "train_15197",
       "label": 1,
-      "score": 4,
-      "n_own": 0,
-      "n_opposite": 4
+      "score": 21,
+      "n_own": 5,
+      "n_opposite": 26
     },
     {
-      "review_id": "train_22337",
+      "review_id": "train_19443",
       "label": 1,
-      "score": 4,
-      "n_own": 0,
-      "n_opposite": 4
-    },
-    {
-      "review_id": "train_15939",
-      "label": 1,
-      "score": 3,
-      "n_own": 0,
-      "n_opposite": 3
+      "score": 21,
+      "n_own": 5,
+      "n_opposite": 26
     }
   ],
   "negation_phrase_counts": {

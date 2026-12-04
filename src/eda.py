@@ -218,11 +218,52 @@ def log_odds_table(pos: Counter, neg: Counter, min_total: int = 50) -> pd.DataFr
     return df.sort_values(["log_odds", "word"], ascending=[False, True]).reset_index(drop=True)
 
 
-def top_distinctive(table: pd.DataFrame, n: int = 20) -> dict[str, pd.DataFrame]:
-    """Top-n words per class from a `log_odds_table` (negative class sorted most negative first)."""
-    pos = table.head(n).reset_index(drop=True)
-    neg = table.sort_values(["log_odds", "word"], ascending=[True, True]).head(n)
-    return {"positive": pos, "negative": neg.reset_index(drop=True)}
+def weighted_log_odds_table(
+    pos_texts: Iterable[str], neg_texts: Iterable[str], min_df: int = 20
+) -> pd.DataFrame:
+    """Weighted log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi & Quinn 2008).
+
+    Inputs are `clean_classical` texts of the positive / negative class (train only). The prior is
+    the pooled count: alpha_w = y_pos_w + y_neg_w, alpha_0 = sum(alpha_w). With y = class counts and
+    n = class token totals (i = positive, j = negative):
+
+        delta_w = log((y_iw+a_w)/(n_i+a_0-y_iw-a_w)) - log((y_jw+a_w)/(n_j+a_0-y_jw-a_w))
+        var_w   = 1/(y_iw+a_w) + 1/(y_jw+a_w);   z_w = delta_w / sqrt(var_w)
+
+    Only words occurring in at least `min_df` reviews (document frequency over both classes) are
+    kept. Columns: word, count_pos, count_neg, doc_freq, delta, z; sorted by z descending.
+    """
+    pos_c, neg_c, doc_freq = Counter(), Counter(), Counter()
+    for texts, counts in ((pos_texts, pos_c), (neg_texts, neg_c)):
+        for t in texts:
+            words = t.split()
+            counts.update(words)
+            doc_freq.update(set(words))
+    n_pos, n_neg = sum(pos_c.values()), sum(neg_c.values())
+    alpha0 = n_pos + n_neg  # sum of pooled counts
+    rows = []
+    for w, df_w in doc_freq.items():
+        if df_w < min_df:
+            continue
+        yp, yn = pos_c.get(w, 0), neg_c.get(w, 0)
+        a = yp + yn
+        delta = (math.log((yp + a) / (n_pos + alpha0 - yp - a))
+                 - math.log((yn + a) / (n_neg + alpha0 - yn - a)))
+        var = 1.0 / (yp + a) + 1.0 / (yn + a)
+        rows.append({"word": w, "count_pos": yp, "count_neg": yn, "doc_freq": df_w,
+                     "delta": delta, "z": delta / math.sqrt(var)})
+    cols = ["word", "count_pos", "count_neg", "doc_freq", "delta", "z"]
+    df = pd.DataFrame(rows, columns=cols)
+    return df.sort_values(["z", "word"], ascending=[False, True]).reset_index(drop=True)
+
+
+def top_distinctive(
+    table: pd.DataFrame, n: int = 20, col: str = "log_odds"
+) -> dict[str, pd.DataFrame]:
+    """Top-n words per class from a score table (negative class: lowest `col` first)."""
+    pos = table.sort_values([col, "word"], ascending=[False, True]).head(n)
+    neg = table.sort_values([col, "word"], ascending=[True, True]).head(n)
+    return {"positive": pos.reset_index(drop=True), "negative": neg.reset_index(drop=True)}
 
 
 # =========================================================================== tricky reviews
@@ -416,18 +457,24 @@ def plot_top_terms(
     )
 
 
-def plot_distinctive_words(pos: pd.DataFrame, neg: pd.DataFrame, path: Path) -> Path:
-    """Diverging horizontal bars of log-odds; positive-class words up, negative-class words down."""
+def plot_distinctive_words(
+    pos: pd.DataFrame,
+    neg: pd.DataFrame,
+    path: Path,
+    col: str = "z",
+    xlabel: str = "weighted log-odds z-score",
+    title: str = "Most distinctive words per class (train, document frequency >= 20)",
+) -> Path:
+    """Diverging horizontal bars of `col`; positive-class words up, negative-class words down."""
     set_style()
-    df = pd.concat([pos.sort_values("log_odds", ascending=False),
-                    neg.sort_values("log_odds", ascending=False)])
-    colors = [CLASS_COLORS[1] if v > 0 else CLASS_COLORS[0] for v in df["log_odds"]]
+    df = pd.concat([pos.sort_values(col, ascending=False), neg.sort_values(col, ascending=False)])
+    colors = [CLASS_COLORS[1] if v > 0 else CLASS_COLORS[0] for v in df[col]]
     fig, ax = plt.subplots(figsize=(8, 10))
-    ax.barh(df["word"], df["log_odds"], color=colors)
+    ax.barh(df["word"], df[col], color=colors)
     ax.axvline(0, color="black", lw=0.8)
-    ax.set_xlabel("Log-odds ratio, positive vs negative (add-1 smoothed, natural log)")
+    ax.set_xlabel(xlabel)
     ax.set_ylabel("Word")
-    ax.set_title("Most distinctive words per class (train, total count >= 50)")
+    ax.set_title(title)
     handles = [plt.Rectangle((0, 0), 1, 1, color=CLASS_COLORS[k]) for k in (0, 1)]
     ax.legend(handles, ["negative-leaning", "positive-leaning"], loc="lower right")
     ax.invert_yaxis()
@@ -471,10 +518,13 @@ def findings_markdown(s: Mapping[str, Any]) -> str:
     dd, neg_ph = s["dedupe"], s["negation_phrase_counts"]
     uni_p = ", ".join(f"{d['term']} ({d['count']:,})" for d in s["top_unigrams"]["positive"][:5])
     uni_n = ", ".join(f"{d['term']} ({d['count']:,})" for d in s["top_unigrams"]["negative"][:5])
-    dist_p = ", ".join(f"{d['word']} ({d['log_odds']:.2f})" for d in
-                       s["distinctive_words"]["positive"][:5])
-    dist_n = ", ".join(f"{d['word']} ({d['log_odds']:.2f})" for d in
-                       s["distinctive_words"]["negative"][:5])
+    dist_p = ", ".join(f"{d['word']} ({d['z']:.1f})" for d in
+                       s["distinctive_words"]["positive"][:10])
+    dist_n = ", ".join(f"{d['word']} ({d['z']:.1f})" for d in
+                       s["distinctive_words"]["negative"][:10])
+    old = s["distinctive_words_smoothed_logodds_top10"]
+    old_p = ", ".join(d["word"] for d in old["positive"][:5])
+    old_n = ", ".join(d["word"] for d in old["negative"][:5])
     lens = s["split_sizes"]
     bullets = [
         (f"**Balanced classes.** Train has {lc[tr]['negative']:,} negative / {lc[tr]['positive']:,} "
@@ -512,12 +562,17 @@ def findings_markdown(s: Mapping[str, Any]) -> str:
         f"{mw['U']:,.1f}, p = {mw['p_value']:.4f}, rank-biserial r = {mw['rank_biserial_r']:.4f} "
         f"({mw['interpretation']})."),
         (f"**Raw frequency is generic and class-agnostic.** Top positive unigrams: {uni_p}; top "
-        f"negative: {uni_n}. The two lists share most entries, and the token `s` (a leftover of "
-        f"splitting `film's`, `it's`) is a top-2 word in both classes."),
-        (f"**Log-odds exposes class-specific vocabulary, but also names.** Top positive: {dist_p}; "
-        f"top negative: {dist_n}. Most of the extreme words are proper names or title-specific "
-        f"terms confined to a few films (a generalisation risk), mixed with true evaluative words "
-        f"such as unwatchable, waste, pointless in the top-20 negatives."),
+        f"negative: {uni_n}. {s['top20_unigram_overlap']} of the top-20 unigrams appear in both "
+        f"classes' lists (also 15 of 20 before the fix: removing the `s` fragment did not change "
+        f"the overlap; the shared mass is genuinely generic words such as `not`, `film`, `movie`)."),
+        (f"**Weighted log-odds (z-score) surfaces class-specific vocabulary.** Method: informative "
+        f"Dirichlet prior (Monroe et al. 2008), train only, document frequency >= 20 "
+        f"({s['distinctive_vocab_size_df20']:,} words). Top-10 positive (z): {dist_p}. Top-10 "
+        f"negative (z): {dist_n}. The earlier add-1 smoothed log-odds (count >= 50) ranked rare "
+        f"film-specific names first (positive: {old_p}; negative: {old_n}); the z-score divides by "
+        f"its standard error, so well-supported words outrank them. Some high-frequency generic words still lean "
+        f"negative (`not`, `no`, `movie`, `just`), reflecting negation and complaint phrasing "
+        f"rather than names."),
         (f"**Negation is informative and not one-directional.** `not worth` appears in "
         f"{neg_ph['not worth']['negative']} negative vs {neg_ph['not worth']['positive']} positive "
         f"train reviews and `not good` in {neg_ph['not good']['negative']} vs "
@@ -535,9 +590,8 @@ def findings_markdown(s: Mapping[str, Any]) -> str:
         "",
         ("- **Phase 2 (baselines):** keep negations (already enforced by `NEGATIONS`) and use word "
         "uni+bigrams, since bigrams such as `does not`, `not worth` carry the negation context; "
-        "consider treating the stray `s` token (possessive/contraction split) as a stop word or "
-        "handling it in `clean_classical`; set `min_df` so single-film names do not dominate; "
-        "tune on val only."),
+        "`clean_classical` already drops contraction fragments (`s`, `ve`, `re`, `ll`); set "
+        "`min_df` so single-film names do not dominate; tune on val only."),
         (f"- **Phase 3 (BERT):** `max_len=512` covers {100 - po[tr]['512']:.1f}% of train reviews "
         f"completely and discards {pd_[tr]['512']:.1f}% of tokens, versus "
         f"{100 - po[tr]['256']:.1f}% fully covered and {pd_[tr]['256']:.1f}% discarded at 256. "

@@ -111,6 +111,41 @@ def test_log_odds_table():
     assert top["negative"]["word"].tolist() == ["awful"]
 
 
+def _wlo_corpus():
+    pos = ["great fun", "great fine", "great fine fun", "fine fun", "rare great"] * 10
+    neg = ["awful fine", "awful fun", "awful fine fun", "fine fun", "rare awful"] * 10
+    pos += ["onlyhere fine"] * 2  # doc freq 2 < min_df
+    return pos, neg
+
+
+def test_weighted_log_odds_sign_and_magnitude():
+    pos, neg = _wlo_corpus()
+    t = eda.weighted_log_odds_table(pos, neg, min_df=20).set_index("word")
+    assert t.loc["great", "z"] > 3 > -3 > t.loc["awful", "z"]
+    assert t.loc["great", "z"] == pytest.approx(-t.loc["awful", "z"], rel=0.05)
+
+
+def test_weighted_log_odds_equal_rates_near_zero():
+    pos, neg = _wlo_corpus()
+    t = eda.weighted_log_odds_table(pos, neg, min_df=20).set_index("word")
+    assert abs(t.loc["rare", "z"]) < abs(t.loc["great", "z"]) / 5
+    assert t.loc["fun", "z"] == pytest.approx(0.0, abs=1.0)
+
+
+def test_weighted_log_odds_min_df_excludes_rare_words():
+    pos, neg = _wlo_corpus()
+    assert "onlyhere" not in set(eda.weighted_log_odds_table(pos, neg, min_df=20)["word"])
+    assert "onlyhere" in set(eda.weighted_log_odds_table(pos, neg, min_df=2)["word"])
+
+
+def test_top_distinctive_z_column():
+    pos, neg = _wlo_corpus()
+    t = eda.weighted_log_odds_table(pos, neg, min_df=20)
+    top = eda.top_distinctive(t, 1, col="z")
+    assert top["positive"]["word"].tolist() == ["great"]
+    assert top["negative"]["word"].tolist() == ["awful"]
+
+
 def test_contradiction_candidates():
     texts = ["great great awful", "awful awful great", "great fine", "awful bad"]
     train = _df(texts, [0, 1, 1, 0])
