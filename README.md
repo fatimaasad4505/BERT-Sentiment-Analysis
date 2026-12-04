@@ -32,4 +32,12 @@ Notebook: `notebooks/01_eda.ipynb` (helpers in `src/eda.py`); figures in `result
 ![BERT token length distribution (train)](results/figures/eda/03_token_length_hist.png)
 
 ## Results
-TBD
+### Classical baselines (validation set)
+TF-IDF (`clean_classical` text, 50k features) + linear models; hyperparameters chosen by 5-fold CV on train only (F1).
+Run with `python -m src.baselines`; artefacts in `results/baselines/`. Test-set results come in Phase 4.
+
+| Model | Best params | Val accuracy | Val F1 | Train time (s) | ms per 1k reviews (clean + predict) |
+|---|---|---|---|---|---|
+| TF-IDF + Naive Bayes | alpha=0.3, ngram (1,2) | 0.8764 | 0.8774 | 8.2 | 233 |
+| TF-IDF + Logistic Regression | C=4, ngram (1,2) | 0.8936 | 0.8953 | 9.0 | 250 |
+| TF-IDF + Linear SVM | C=0.3, ngram (1,2) | 0.8948 | 0.8966 | 9.2 | 190 |

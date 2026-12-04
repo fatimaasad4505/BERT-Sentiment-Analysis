@@ -1,0 +1,49 @@
+{
+  "model": "lr",
+  "best_params": {
+    "clf__C": 4.0,
+    "tfidf__ngram_range": [
+      1,
+      2
+    ]
+  },
+  "cv_f1_mean": 0.9014,
+  "cv_f1_std": 0.0057,
+  "cv_accuracy_mean": 0.9001,
+  "cv_accuracy_std": 0.0055,
+  "cv_folds": 5,
+  "n_jobs": -1,
+  "n_train": 22411,
+  "n_val": 2491,
+  "search_time_s": 16.83,
+  "timing": {
+    "train_time_s": 8.963,
+    "preprocess_ms_per_1k": 108.79,
+    "predict_ms_per_1k": 140.92,
+    "total_ms_per_1k": 249.71,
+    "final_fit_warnings": []
+  },
+  "val_metrics": {
+    "accuracy": 0.8936,
+    "precision": 0.8831,
+    "recall": 0.9079,
+    "f1": 0.8953,
+    "roc_auc": 0.9598,
+    "confusion_matrix": [
+      [
+        1093,
+        150
+      ],
+      [
+        115,
+        1133
+      ]
+    ],
+    "n": 2491
+  },
+  "vocab_size": 50000,
+  "model_size_mb": 2.09,
+  "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "sklearn_version": "1.9.1",
+  "timestamp_utc": "2026-12-04T19:09:08+00:00"
+}

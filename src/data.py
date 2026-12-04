@@ -12,6 +12,7 @@ import html
 import json
 import random
 import re
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
@@ -227,10 +228,18 @@ def build_splits(force: bool = False) -> dict:
     return manifest
 
 
-def load_splits() -> dict[str, pd.DataFrame]:
-    """Read the processed train/val/test parquet files."""
+def load_splits(splits: Sequence[str] = ("train", "val", "test")) -> dict[str, pd.DataFrame]:
+    """Read the named processed parquet splits (default: all three).
+
+    Only the requested splits are read from disk. Raises ValueError for unknown names.
+    """
+    if isinstance(splits, str):
+        splits = (splits,)
+    unknown = [n for n in splits if n not in ("train", "val", "test")]
+    if unknown:
+        raise ValueError(f"Unknown split name(s) {unknown}; expected any of train/val/test")
     out: dict[str, pd.DataFrame] = {}
-    for name in ("train", "val", "test"):
+    for name in splits:
         path = PROCESSED_DIR / f"{name}.parquet"
         if not path.exists():
             raise FileNotFoundError(f"{path} not found. Run `python -m src.data` first.")

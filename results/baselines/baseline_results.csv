@@ -1,0 +1,4 @@
+model,display_name,best_params,cv_f1,val_accuracy,val_precision,val_recall,val_f1,val_roc_auc,train_time_s,total_ms_per_1k,model_size_mb
+nb,TF-IDF + Naive Bayes,"{""clf__alpha"": 0.3, ""tfidf__ngram_range"": [1, 2]}",0.8807 ± 0.0029,0.8764,0.8718,0.883,0.8774,0.9467,8.163,232.97,3.23
+lr,TF-IDF + Logistic Regression,"{""clf__C"": 4.0, ""tfidf__ngram_range"": [1, 2]}",0.9014 ± 0.0057,0.8936,0.8831,0.9079,0.8953,0.9598,8.963,249.71,2.09
+svm,TF-IDF + Linear SVM,"{""clf__C"": 0.3, ""tfidf__ngram_range"": [1, 2]}",0.9021 ± 0.0057,0.8948,0.8834,0.9103,0.8966,0.96,9.15,190.48,2.09

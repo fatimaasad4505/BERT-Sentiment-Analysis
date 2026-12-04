@@ -20,13 +20,34 @@ FIGURES_DIR = RESULTS_DIR / "figures"
 EDA_DIR = RESULTS_DIR / "eda"
 EDA_FIGURES_DIR = FIGURES_DIR / "eda"
 MANIFEST_PATH = RESULTS_DIR / "data_split_manifest.json"
+BASELINES_RESULTS_DIR = RESULTS_DIR / "baselines"
+BASELINES_MODELS_DIR = MODELS_DIR / "baselines"
+CACHE_DIR = DATA_DIR / "cache"
+LOGS_DIR = DATA_DIR / "logs"
+EXPERIMENTS_LOG = RESULTS_DIR / "experiments_log.csv"
+
+CV_FOLDS = 5
 
 CLASS_COLORS = {0: "#d62728", 1: "#2ca02c"}
 SPLIT_COLORS = {"train": "#1f77b4", "val": "#ff7f0e", "test": "#7f7f7f"}
+MODEL_COLORS = {
+    "nb": "#9467bd",
+    "lr": "#1f77b4",
+    "svm": "#17becf",
+    "distilbert": "#ff7f0e",
+    "bert": "#d62728",
+}
+MODEL_DISPLAY_NAMES = {
+    "nb": "TF-IDF + Naive Bayes",
+    "lr": "TF-IDF + Logistic Regression",
+    "svm": "TF-IDF + Linear SVM",
+    "distilbert": "DistilBERT",
+    "bert": "BERT-base",
+}
 
 
 def ensure_dirs() -> None:
     """Create all runtime directories if missing."""
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
-              EDA_FIGURES_DIR):
+              EDA_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,4 @@
+run_id,timestamp_utc,phase,model,params_json,n_train,n_val,val_accuracy,val_precision,val_recall,val_f1,val_roc_auc,train_time_s,predict_ms_per_1k,model_size_mb,git_commit,notes
+p2_nb,2026-12-04T19:08:20+00:00,2,nb,"{""clf__alpha"": 0.3, ""tfidf__ngram_range"": [1, 2]}",22411,2491,0.8764,0.8718,0.883,0.8774,0.9467,8.163,133.29,3.23,5e6e047-dirty,cv_f1=0.8807+-0.0029
+p2_lr,2026-12-04T19:09:08+00:00,2,lr,"{""clf__C"": 4.0, ""tfidf__ngram_range"": [1, 2]}",22411,2491,0.8936,0.8831,0.9079,0.8953,0.9598,8.963,140.92,2.09,5e6e047-dirty,cv_f1=0.9014+-0.0057
+p2_svm,2026-12-04T19:09:54+00:00,2,svm,"{""clf__C"": 0.3, ""tfidf__ngram_range"": [1, 2]}",22411,2491,0.8948,0.8834,0.9103,0.8966,0.96,9.15,105.29,2.09,5e6e047-dirty,cv_f1=0.9021+-0.0057

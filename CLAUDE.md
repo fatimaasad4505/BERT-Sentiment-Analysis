@@ -38,6 +38,8 @@ and follow Windows rules 8a–8d above. Python 3.12, torch `2.15.0+cu134`.
 | Rebuild data | `.venv/Scripts/python.exe -m src.data --force` | `.\.venv\Scripts\python.exe -m src.data --force` |
 | All tests | `.venv/Scripts/python.exe -m pytest -q` | `.\.venv\Scripts\python.exe -m pytest -q` |
 | Fast tests | `.venv/Scripts/python.exe -m pytest -q -m "not slow"` | `.\.venv\Scripts\python.exe -m pytest -q -m "not slow"` |
+| Baselines smoke run | `.venv/Scripts/python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` | `.\.venv\Scripts\python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` |
+| Baselines full run | `.venv/Scripts/python.exe -m src.baselines --force > data/logs/baselines_full.log 2>&1` | `.\.venv\Scripts\python.exe -m src.baselines --force *> data\logsaselines_full.log` |
 | Lint | `.venv/Scripts/python.exe -m ruff check .` | `.\.venv\Scripts\python.exe -m ruff check .` |
 
 Human activation in PowerShell: `.\.venv\Scripts\Activate.ps1`
@@ -60,9 +62,28 @@ val is a stratified 10% of deduped train (seed 42); test is never filtered.
 `results/data_split_manifest.json` (committed) records counts, dedupe stats, library versions, fingerprints and SHA-256 hashes.
 Helpers: `load_splits()`, `make_debug_subset(df, n)`.
 
+## Phase 2 rules
+1. The test split must not be loaded, predicted on, or read anywhere in Phase 2 code. Baseline test metrics are computed once in Phase 4. To enforce this, `src/data.py` has `load_splits(splits: Sequence[str] = ("train", "val", "test"))`. It loads only the named splits and raises `ValueError` for unknown names. All Phase 2 code calls `load_splits(("train", "val"))`.
+2. Model selection (hyperparameters) uses only 5-fold cross-validation on the train split. Validation is used only to report the final, already-selected models. Never choose anything based on validation scores.
+3. Selection metric is binary F1 with positive label 1 (`scoring="f1"`). Seed 42 everywhere (`random_state=42` on CV splitter and every estimator that accepts it).
+4. Baselines consume `clean_classical(text)` (computed from the raw `text` column). The saved pipelines expect already-cleaned text as input. Document this in `CLAUDE.md`.
+5. No new dependencies. Use scikit-learn, scipy, numpy, pandas and joblib (bundled with scikit-learn). If something seems to need a new package, stop and ask.
+6. Do not push to any remote. Local git only.
+
+Baseline pipelines in `models/baselines/*.joblib` (gitignored) expect **`clean_classical(text)` input**, not raw text:
+`joblib.load(path).predict([clean_classical(t) for t in raw_texts])` (helper: `src.baselines.prepare_classical_text`).
+
+Experiments log `results/experiments_log.csv` (committed, shared by all phases; one row per `run_id`, re-running replaces the row).
+Columns, in order: `run_id, timestamp_utc, phase, model, params_json, n_train, n_val, val_accuracy, val_precision,
+val_recall, val_f1, val_roc_auc, train_time_s, predict_ms_per_1k, model_size_mb, git_commit, notes`.
+`run_id` convention: `p2_<model>` (`p2_nb`, `p2_lr`, `p2_svm`); Phase 3 will use `p3_<name>`. `git_commit` is the short HEAD
+hash, with `-dirty` appended when the tree had uncommitted changes at run time. Smoke runs never write to the log.
+
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
 in test (kept), 123 test rows overlap with train (kept). Next: Phase 1B EDA.
 
 Phase 1B done (2026-12-04) — EDA complete; key finding: 13.3% of train reviews exceed 512 tokens, 41.3% exceed 256 (truncating at 512 discards 11.0% of tokens, at 256 31.8%). Review length does not differ by sentiment (rank-biserial r = 0.001). Next: Phase 2 classical baselines.
+
+Phase 2A done (2026-12-05) — best CV F1 (5-fold, train): NB 0.8807, LR 0.9014, SVM 0.9021; val acc: NB 0.8764, LR 0.8936, SVM 0.8948; best baseline: TF-IDF + Linear SVM (val F1 0.8966, ROC-AUC 0.9600). Next: Phase 2B analysis notebook.
