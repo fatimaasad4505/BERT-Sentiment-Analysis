@@ -87,3 +87,5 @@ in test (kept), 123 test rows overlap with train (kept). Next: Phase 1B EDA.
 Phase 1B done (2026-12-04) — EDA complete; key finding: 13.3% of train reviews exceed 512 tokens, 41.3% exceed 256 (truncating at 512 discards 11.0% of tokens, at 256 31.8%). Review length does not differ by sentiment (rank-biserial r = 0.001). Next: Phase 2 classical baselines.
 
 Phase 2A done (2026-12-05) — best CV F1 (5-fold, train): NB 0.8807, LR 0.9014, SVM 0.9021; val acc: NB 0.8764, LR 0.8936, SVM 0.8948; best baseline: TF-IDF + Linear SVM (val F1 0.8966, ROC-AUC 0.9600). Next: Phase 2B analysis notebook.
+
+Phase 2 done (2026-12-05) — best baseline TF-IDF + Linear SVM: val acc 0.8948, F1 0.8966; BERT target to beat: F1 > 0.8966 on validation. Next: Phase 3 BERT fine-tuning.

@@ -21,6 +21,10 @@ from pathlib import Path
 from typing import Any
 
 import joblib
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import sklearn
@@ -32,14 +36,16 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 from src.config import (
+    CLASS_COLORS,
     CV_FOLDS,
     EXPERIMENTS_LOG,
+    MODEL_COLORS,
     MODEL_DISPLAY_NAMES,
     ROOT,
     SEED,
 )
 from src.data import clean_classical, load_splits, make_debug_subset
-from src.evaluate import classification_metrics, positive_scores
+from src.evaluate import _save, _style, classification_metrics, positive_scores
 
 MODEL_KEYS: tuple[str, ...] = ("nb", "lr", "svm")
 
@@ -369,6 +375,201 @@ def run_baselines(
         })  # fmt: skip
     pd.DataFrame(rows).to_csv(results_dir / "baseline_results.csv", index=False, encoding="utf-8")
     return all_results
+
+
+# =========================================================================== Phase 2B analysis
+def load_cv_frame(path: Path) -> pd.DataFrame:
+    """Read `cv_results_<model>.csv` and add numeric `reg` and string `ngram` columns."""
+    df = pd.read_csv(path, encoding="utf-8")
+    reg_col = next(c for c in ("param_clf__alpha", "param_clf__C") if c in df.columns)
+    df["reg"] = df[reg_col].astype(float)
+    df["ngram"] = df["param_tfidf__ngram_range"].astype(str)
+    return df
+
+
+def ngram_gain(cv: pd.DataFrame) -> dict[str, float]:
+    """Bigram vs unigram: best CV F1 over the regularisation grid for each ngram range."""
+    best = cv.groupby("ngram")["mean_test_f1"].max()
+    uni, bi = float(best["(1, 1)"]), float(best["(1, 2)"])
+    return {"best_unigram_f1": uni, "best_bigram_f1": bi, "gain": bi - uni}
+
+
+def cpu_name() -> str:
+    """Human-readable CPU name (Windows registry), falling back to `platform.processor()`."""
+    try:
+        import winreg  # Windows only
+
+        key_path = "HARDWARE" + chr(92) + "DESCRIPTION" + chr(92) + "System" + chr(92)
+        key_path += "CentralProcessor" + chr(92) + "0"
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as k:
+            return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
+    except (ImportError, OSError):
+        return platform.processor() or "unknown"
+
+
+def plot_cv_scores(
+    cv_frames: dict[str, pd.DataFrame],
+    path: Path,
+    title: str = "5-fold CV F1 vs regularisation (train split; bars = ±1 std over folds)",
+) -> Path:
+    """One panel per model: mean CV F1 vs regularisation parameter, one line per ngram range."""
+    _style()
+    keys = list(cv_frames)
+    fig, axes = plt.subplots(
+        1, len(keys), figsize=(5.2 * len(keys), 4.6), sharey=True, squeeze=False
+    )
+    styles = {"(1, 1)": ("--", "o", "unigrams (1,1)"), "(1, 2)": ("-", "s", "uni+bigrams (1,2)")}
+    for ax, k in zip(axes[0], keys):
+        df = cv_frames[k]
+        for ng, (ls, mk, lab) in styles.items():
+            sub = df[df["ngram"] == ng].sort_values("reg")
+            ax.errorbar(
+                sub["reg"], sub["mean_test_f1"], yerr=sub["std_test_f1"],
+                color=MODEL_COLORS[k], ls=ls, marker=mk, capsize=3, lw=1.8, label=lab,
+            )  # fmt: skip
+        best = df.loc[df["mean_test_f1"].idxmax()]
+        ax.scatter(
+            [best["reg"]], [best["mean_test_f1"]], s=160, facecolors="none",
+            edgecolors="black", lw=1.5, zorder=5, label="selected",
+        )  # fmt: skip
+        ax.set_xscale("log")
+        ax.set_xlabel("alpha (smoothing)" if k == "nb" else "C (inverse regularisation strength)")
+        ax.set_title(MODEL_DISPLAY_NAMES[k], fontsize=11, color=MODEL_COLORS[k])
+    axes[0][0].set_ylabel("Mean CV F1 (positive class)")
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, -0.06))
+    fig.suptitle(title, y=1.02)
+    fig.tight_layout()
+    return _save(fig, path)
+
+
+def plot_top_coefficients(
+    top: pd.DataFrame, path: Path, model_key: str = "lr", n: int = 25
+) -> Path:
+    """Diverging horizontal bars of the n most positive / negative coefficients."""
+    _style()
+    pos = top[top["direction"] == "positive"].nlargest(n, "coefficient")
+    neg = top[top["direction"] == "negative"].nsmallest(n, "coefficient")
+    d = pd.concat([pos, neg]).sort_values("coefficient")
+    fig, ax = plt.subplots(figsize=(8, 0.28 * len(d) + 1.8))
+    colors = [CLASS_COLORS[1] if c > 0 else CLASS_COLORS[0] for c in d["coefficient"]]
+    ax.barh(d["feature"], d["coefficient"], color=colors)
+    ax.axvline(0, color="black", lw=0.8)
+    ax.set_xlabel("Coefficient (positive = pushes towards a positive review)")
+    ax.set_ylabel("TF-IDF feature")
+    ax.set_title(f"{MODEL_DISPLAY_NAMES[model_key]}: top {n} features per class")
+    ax.legend(
+        handles=[plt.Rectangle((0, 0), 1, 1, color=CLASS_COLORS[1]),
+                 plt.Rectangle((0, 0), 1, 1, color=CLASS_COLORS[0])],
+        labels=["positive class", "negative class"], loc="lower right",
+    )  # fmt: skip
+    return _save(fig, path)
+
+
+ERROR_CATEGORIES: tuple[str, ...] = (
+    ("negative vocabulary used descriptively, ironically or while defending a film "
+    "(sarcasm / meta-commentary)"),
+    "mixed or contrastive reviews (`but`, `however`; praise for one aspect, criticism of another)",
+    "comparisons to other films, earlier instalments or a director's other work",
+    "plot-synopsis or promotional text with little opinion",
+    "probable label noise (text clearly contradicts its label; needs a manual audit)",
+    "errors by length bucket and by model confidence (does BERT's 512-token truncation hurt?)",
+)
+
+
+def findings_markdown(s: dict[str, Any]) -> str:
+    """Render the Phase 2B findings from the computed summary (same text as the notebook)."""
+    n = MODEL_DISPLAY_NAMES
+    keys = list(MODEL_KEYS)
+    v, c, mc, ag = s["val"], s["cv"], s["mcnemar"], s["agreement"]
+    best = s["best_baseline"]
+    lf, ln, ef, er = s["lr_features"], s["length"], s["efficiency"], s["errors"]
+    order = sorted(keys, key=lambda k: -v[k]["f1"])
+    gains = {k: c[k]["ngram"]["gain"] * 100 for k in keys}
+    def pair(key: str) -> str:
+        a, b = key.split("_vs_")
+        return f"{a.upper()} vs {b.upper()}"
+
+    sig = [f"{pair(k)} (p = {r['p_value']:.3f})" for k, r in mc.items() if r["p_value"] < 0.05]
+    nsig = [f"{pair(k)} (p = {r['p_value']:.3f})" for k, r in mc.items() if r["p_value"] >= 0.05]
+    lb = list(ln["buckets"])
+    short, long_ = ln["buckets"][lb[0]], ln["buckets"][lb[-1]]
+    gaps = {k: c[k]["gap_f1"] * 100 for k in keys}
+    low = min(lb, key=lambda b: ln["buckets"][b][best])
+    lines = [
+        "## Findings",
+        "",
+        "- **Ranking.** By validation F1: "
+        + " > ".join(f"{n[k]} {v[k]['f1']:.4f}" for k in order)
+        + f" (accuracy {v[order[0]]['accuracy']:.4f} for the best vs {v[order[-1]]['accuracy']:.4f} "
+        f"for the worst; ROC-AUC {min(v[k]['roc_auc'] for k in keys):.4f}-"
+        f"{max(v[k]['roc_auc'] for k in keys):.4f}).",
+        f"- **Statistical resolution.** Exact McNemar tests on {s['n_val']:,} validation reviews: "
+        + (f"distinguishable at alpha = 0.05: {', '.join(sig)}; " if sig else "no pair is distinguishable; ")
+        + (f"not distinguishable: {', '.join(nsig)}. " if nsig else "")
+        + f"LR vs SVM has b = {mc['lr_vs_svm']['b']}, c = {mc['lr_vs_svm']['c']}. With only "
+        f"~{s['n_val'] / 1000:.1f}k validation reviews, gaps of about one accuracy point or less cannot be "
+        "resolved, so any BERT gain of that size should not be over-interpreted on validation alone.",
+        f"- **Bigrams {'help' if all(g > 0 for g in gains.values()) else 'do not help consistently'}.** "
+        "Best-vs-best CV F1 gain of (1,2) over (1,1): "
+        + ", ".join(f"{n[k]} {gains[k]:+.2f} pts" for k in keys)
+        + f" (fold std ~{np.mean([c[k]['cv_f1_std'] for k in keys]) * 100:.2f} pts).",
+        "- **Overfitting indicator.** Train-minus-CV F1 of the selected configs: "
+        + ", ".join(f"{n[k]} {gaps[k]:.1f} pts" for k in keys)
+        + "; validation F1 minus CV F1: "
+        + ", ".join(f"{n[k]} {(v[k]['f1'] - c[k]['cv_f1_mean']) * 100:+.2f} pts" for k in keys)
+        + " (fold std ~" + f"{np.mean([c[k]['cv_f1_std'] for k in keys]) * 100:.2f} pts).",
+        "- **Error balance.** Recall exceeds precision for "
+        + (
+            "all three models"
+            if all(v[k]["recall"] > v[k]["precision"] for k in keys)
+            else "some models"
+        )
+        + f" (e.g. {n[best]}: recall {v[best]['recall']:.4f}, precision {v[best]['precision']:.4f}); "
+        f"{n[best]} makes {er['n_false_positive']} false positives vs {er['n_false_negative']} false negatives.",
+        (f"- **Model agreement.** All three models agree on {ag['pct_agree']:.1f}% of validation reviews with "
+        f"accuracy {ag['acc_agreed']:.4f} there; on the other {ag['n_disagree']:,} reviews the mean "
+        f"single-model accuracy is {ag['acc_disagreed_mean_model']:.4f}. Disagreement flags hard reviews."),
+        f"- **What LR learns.** Top positive features: {', '.join(lf['top_positive'][:5])}; top negative: "
+        f"{', '.join(lf['top_negative'][:5])}. Overlap with the EDA distinctive words: "
+        f"{lf['n_overlap_positive']}/20 positive and {lf['n_overlap_negative']}/20 negative. "
+        f"{lf['n_negation_features_top100']} of the top 100 features by |coefficient| contain a negation word"
+        + (
+            " (" + ", ".join(f"{r['feature']} {r['coefficient']:+.2f}" for r in lf["negation_features_top100"]) + ")"
+            if lf["n_negation_features_top100"]
+            else ""
+        )
+        + f"; {lf['n_bigrams_top100']} of the top 100 are bigrams.",
+        f"- **Length.** {ln['pct_val_over_512']:.1f}% of validation reviews exceed 512 BERT tokens "
+        f"({ln['pct_val_over_256']:.1f}% exceed 256). Accuracy on `{lb[0]}` (n = {short['n']}) vs `{lb[-1]}` "
+        f"(n = {long_['n']}): "
+        + ", ".join(f"{n[k]} {short[k]:.3f} vs {long_[k]:.3f}" for k in keys)
+        + f". For {n[best]} the lowest-accuracy bucket is `{low}` ({ln['buckets'][low][best]:.3f}), so "
+        "accuracy is not monotone in length. TF-IDF sees the whole review; BERT will truncate.",
+        (f"- **Cost.** Training {min(ef[k]['train_time_s'] for k in keys):.1f}-"
+        f"{max(ef[k]['train_time_s'] for k in keys):.1f} s and "
+        f"{min(ef[k]['total_ms_per_1k'] for k in keys):.0f}-{max(ef[k]['total_ms_per_1k'] for k in keys):.0f} ms "
+        f"per 1k reviews on a CPU ({ef['cpu']}); models are "
+        f"{min(ef[k]['model_size_mb'] for k in keys):.1f}-{max(ef[k]['model_size_mb'] for k in keys):.1f} MB."),
+        "",
+        "## Implications for later phases",
+        "",
+        (f"- **Bar for BERT.** Best baseline: {n[best]} with validation accuracy {v[best]['accuracy']:.4f} and "
+        f"F1 {v[best]['f1']:.4f} (ROC-AUC {v[best]['roc_auc']:.4f}). BERT must beat F1 > {v[best]['f1']:.4f} on "
+        f"validation; given the McNemar resolution above, a gain of only a few tenths of a point would be "
+        "within noise on this split."),
+        f"- **Phase 4 comparison table.** Carry {n[best]} as the main baseline, and keep "
+        f"{n[order[-1]]} (weakest, F1 {v[order[-1]]['f1']:.4f}) as the simple floor; LR is retained for its "
+        "interpretable coefficients"
+        + (" (its errors are not statistically distinguishable from the SVM's)." if mc["lr_vs_svm"]["p_value"] >= 0.05 else "."),
+        "- **Error categories to track in Phase 4** (from a qualitative reading of 10 examples, plus the "
+        "length analysis; hypotheses, not measured results): "
+        + "; ".join(ERROR_CATEGORIES)
+        + ".",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def main() -> None:

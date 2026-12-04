@@ -19,6 +19,7 @@ RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
 EDA_DIR = RESULTS_DIR / "eda"
 EDA_FIGURES_DIR = FIGURES_DIR / "eda"
+BASELINES_FIGURES_DIR = FIGURES_DIR / "baselines"
 MANIFEST_PATH = RESULTS_DIR / "data_split_manifest.json"
 BASELINES_RESULTS_DIR = RESULTS_DIR / "baselines"
 BASELINES_MODELS_DIR = MODELS_DIR / "baselines"
@@ -49,5 +50,5 @@ MODEL_DISPLAY_NAMES = {
 def ensure_dirs() -> None:
     """Create all runtime directories if missing."""
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
-              EDA_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR):
+              EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)

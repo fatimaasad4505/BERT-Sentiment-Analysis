@@ -31,6 +31,16 @@ Notebook: `notebooks/01_eda.ipynb` (helpers in `src/eda.py`); figures in `result
 
 ![BERT token length distribution (train)](results/figures/eda/03_token_length_hist.png)
 
+## Phase 2 — Baseline highlights
+Notebook: `notebooks/02_baselines.ipynb` (helpers in `src/baselines.py`, `src/evaluate.py`); figures in `results/figures/baselines/`, numbers in `results/baselines/baselines_summary.json`, write-up in `results/baselines/baselines_findings.md`.
+
+- Best baseline is TF-IDF + Linear SVM: validation accuracy 0.8948, F1 0.8966, ROC-AUC 0.9600 (LR 0.8953 F1, NB 0.8774 F1); BERT must beat F1 > 0.8966 on validation.
+- LR and SVM are statistically indistinguishable on validation (exact McNemar, p = 0.607); both beat Naive Bayes (p = 0.008 and 0.005), but validation has only 2,491 reviews.
+- Bigrams help in CV (+0.58 to +1.56 F1 points); LR's top-100 features include 8 negation features (`nothing`, `no`, `not worth`, `not recommend`, ...), so keeping negations mattered.
+- Baseline accuracy does not fall on long reviews (0.912 for SVM above 512 tokens), while 13.2% of validation reviews exceed BERT's 512-token limit.
+
+![Validation metrics by model](results/figures/baselines/02_val_metrics.png)
+
 ## Results
 ### Classical baselines (validation set)
 TF-IDF (`clean_classical` text, 50k features) + linear models; hyperparameters chosen by 5-fold CV on train only (F1).

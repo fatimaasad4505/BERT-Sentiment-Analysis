@@ -125,3 +125,22 @@ def test_baselines_never_references_test_split():
     assert not re.search(r"""['"]test['"]""", src)
     for call in re.findall(r"load_splits\([^)]*\)", src):
         assert "test" not in call or call.startswith("load_splits(splits")
+
+
+def test_ngram_gain_and_load_cv_frame(tmp_path):
+    import pandas as pd
+
+    from src.baselines import load_cv_frame, ngram_gain
+
+    df = pd.DataFrame({
+        "param_clf__C": [0.1, 1.0, 0.1, 1.0],
+        "param_tfidf__ngram_range": ["(1, 1)", "(1, 1)", "(1, 2)", "(1, 2)"],
+        "mean_test_f1": [0.85, 0.88, 0.87, 0.90],
+    })
+    p = tmp_path / "cv.csv"
+    df.to_csv(p, index=False, encoding="utf-8")
+    cv = load_cv_frame(p)
+    assert cv["reg"].tolist() == [0.1, 1.0, 0.1, 1.0]
+    g = ngram_gain(cv)
+    assert g["best_unigram_f1"] == 0.88 and g["best_bigram_f1"] == 0.90
+    assert round(g["gain"], 4) == 0.02
