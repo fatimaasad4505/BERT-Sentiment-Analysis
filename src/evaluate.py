@@ -232,6 +232,20 @@ def plot_accuracy_by_bucket(
     return _save(fig, path)
 
 
+def most_confident_errors(
+    df: pd.DataFrame, n: int = 5, label_col: str = "label", pred_col: str = "pred",
+    score_col: str = "score",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(false positives, false negatives): the n errors furthest from the decision boundary.
+
+    Scores are positive-class scores (higher = more positive), so the most confident false positive
+    has the highest score and the most confident false negative the lowest.
+    """
+    fp = df[(df[label_col] == 0) & (df[pred_col] == 1)].nlargest(n, score_col)
+    fn = df[(df[label_col] == 1) & (df[pred_col] == 0)].nsmallest(n, score_col)
+    return fp, fn
+
+
 def mcnemar_exact(
     y_true: Sequence[int] | np.ndarray,
     pred_a: Sequence[int] | np.ndarray,

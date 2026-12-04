@@ -36,8 +36,8 @@ Notebook: `notebooks/02_baselines.ipynb` (helpers in `src/baselines.py`, `src/ev
 
 - Best baseline is TF-IDF + Linear SVM: validation accuracy 0.8948, F1 0.8966, ROC-AUC 0.9600 (LR 0.8953 F1, NB 0.8774 F1); BERT must beat F1 > 0.8966 on validation.
 - LR and SVM are statistically indistinguishable on validation (exact McNemar, p = 0.607); both beat Naive Bayes (p = 0.008 and 0.005), but validation has only 2,491 reviews.
-- Bigrams help in CV (+0.58 to +1.56 F1 points); LR's top-100 features include 8 negation features (`nothing`, `no`, `not worth`, `not recommend`, ...), so keeping negations mattered.
-- Baseline accuracy does not fall on long reviews (0.912 for SVM above 512 tokens), while 13.2% of validation reviews exceed BERT's 512-token limit.
+- Bigrams help in CV (+0.58 to +1.56 F1 points); LR's top-100 features include 8 negation features (`nothing`, `no`, `not worth`, `not recommend`, ...), so the model does use negation.
+- Baseline accuracy is not lower on the longest reviews beyond noise (SVM 0.912 above 512 tokens vs 0.920 at <=128; the lowest bucket is 257-512 at 0.879), while 13.2% of validation reviews exceed BERT's 512-token limit.
 
 ![Validation metrics by model](results/figures/baselines/02_val_metrics.png)
 

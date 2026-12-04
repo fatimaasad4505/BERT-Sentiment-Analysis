@@ -436,8 +436,12 @@ def plot_cv_scores(
         ax.set_xlabel("alpha (smoothing)" if k == "nb" else "C (inverse regularisation strength)")
         ax.set_title(MODEL_DISPLAY_NAMES[k], fontsize=11, color=MODEL_COLORS[k])
     axes[0][0].set_ylabel("Mean CV F1 (positive class)")
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False,
+    legend_handles = [
+        plt.Line2D([], [], color="0.3", ls="--", marker="o", label="unigrams (1,1)"),
+        plt.Line2D([], [], color="0.3", ls="-", marker="s", label="uni+bigrams (1,2)"),
+        plt.Line2D([], [], color="black", ls="", marker="o", mfc="none", ms=11, label="selected"),
+    ]
+    fig.legend(handles=legend_handles, loc="lower center", ncol=3, frameon=False,
                bbox_to_anchor=(0.5, -0.06))
     fig.suptitle(title, y=1.02)
     fig.tight_layout()
@@ -470,6 +474,8 @@ def plot_top_coefficients(
 ERROR_CATEGORIES: tuple[str, ...] = (
     ("negative vocabulary used descriptively, ironically or while defending a film "
     "(sarcasm / meta-commentary)"),
+    ("negation scope (`no`, `not`, `nothing`; litotes such as `not bad` / `nothing less than`), "
+    "to be measured on the full validation set"),
     "mixed or contrastive reviews (`but`, `however`; praise for one aspect, criticism of another)",
     "comparisons to other films, earlier instalments or a director's other work",
     "plot-synopsis or promotional text with little opinion",
@@ -509,8 +515,12 @@ def findings_markdown(s: dict[str, Any]) -> str:
         + (f"distinguishable at alpha = 0.05: {', '.join(sig)}; " if sig else "no pair is distinguishable; ")
         + (f"not distinguishable: {', '.join(nsig)}. " if nsig else "")
         + f"LR vs SVM has b = {mc['lr_vs_svm']['b']}, c = {mc['lr_vs_svm']['c']}. With only "
-        f"~{s['n_val'] / 1000:.1f}k validation reviews, gaps of about one accuracy point or less cannot be "
-        "resolved, so any BERT gain of that size should not be over-interpreted on validation alone.",
+        f"{s['n_val']:,} validation reviews, the LR-SVM accuracy gap of "
+        f"{abs(v['lr']['accuracy'] - v['svm']['accuracy']) * 100:.2f} pts "
+        f"{'is not' if mc['lr_vs_svm']['p_value'] >= 0.05 else 'is'} resolvable, while the LR-NB gap of "
+        f"{abs(v['lr']['accuracy'] - v['nb']['accuracy']) * 100:.2f} pts "
+        f"{'is not' if mc['lr_vs_nb']['p_value'] >= 0.05 else 'is'}; validation is small, so BERT gains "
+        "of a few tenths of a point should not be over-interpreted.",
         f"- **Bigrams {'help' if all(g > 0 for g in gains.values()) else 'do not help consistently'}.** "
         "Best-vs-best CV F1 gain of (1,2) over (1,1): "
         + ", ".join(f"{n[k]} {gains[k]:+.2f} pts" for k in keys)
@@ -557,8 +567,8 @@ def findings_markdown(s: dict[str, Any]) -> str:
         "",
         (f"- **Bar for BERT.** Best baseline: {n[best]} with validation accuracy {v[best]['accuracy']:.4f} and "
         f"F1 {v[best]['f1']:.4f} (ROC-AUC {v[best]['roc_auc']:.4f}). BERT must beat F1 > {v[best]['f1']:.4f} on "
-        f"validation; given the McNemar resolution above, a gain of only a few tenths of a point would be "
-        "within noise on this split."),
+        f"validation; a gain comparable to the unresolved LR-SVM gap "
+        f"({abs(v['lr']['accuracy'] - v['svm']['accuracy']) * 100:.2f} pts) would be within noise on this split."),
         f"- **Phase 4 comparison table.** Carry {n[best]} as the main baseline, and keep "
         f"{n[order[-1]]} (weakest, F1 {v[order[-1]]['f1']:.4f}) as the simple floor; LR is retained for its "
         "interpretable coefficients"

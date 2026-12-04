@@ -106,6 +106,21 @@ def test_mcnemar_exact_no_discordant():
     assert r["n_discordant"] == 0 and r["p_value"] == 1.0
 
 
+def test_most_confident_errors():
+    from src.evaluate import most_confident_errors
+
+    df = pd.DataFrame({
+        "label": [0, 0, 0, 1, 1, 1, 1],
+        "pred": [1, 1, 0, 0, 0, 1, 0],
+        "score": [0.9, 0.4, -2.0, -0.5, -1.5, 3.0, -0.1],
+    })
+    fp, fn = most_confident_errors(df, n=1)
+    assert fp["score"].tolist() == [0.9]
+    assert fn["score"].tolist() == [-1.5]
+    fp2, fn2 = most_confident_errors(df, n=5)
+    assert len(fp2) == 2 and len(fn2) == 3 and fn2["score"].is_monotonic_increasing
+
+
 def test_agreement_stats():
     y = [1, 1, 0, 0]
     preds = {"a": [1, 1, 0, 1], "b": [1, 0, 0, 1], "c": [1, 1, 0, 1]}

@@ -398,8 +398,7 @@ score_col, pred_col = f"score_{best}", f"pred_{best}"
 ex = val[["review_id", "text_clean", "label"]].copy()
 ex["pred"] = preds[pred_col].to_numpy()
 ex["score"] = preds[score_col].to_numpy()
-fp = ex[(ex["label"] == 0) & (ex["pred"] == 1)].nlargest(5, "score")
-fn = ex[(ex["label"] == 1) & (ex["pred"] == 0)].nsmallest(5, "score")
+fp, fn = ev.most_confident_errors(ex, n=5)
 n_fp, n_fn = int(((ex["label"] == 0) & (ex["pred"] == 1)).sum()), int(((ex["label"] == 1) & (ex["pred"] == 0)).sum())
 
 
@@ -449,11 +448,17 @@ md(
 #   `train_00098` and `train_11706` (compared with *Leon*) praise or criticise *other* films
 #   inside the review.
 # - **Plot summary / promotional prose.** `train_03641` is mostly a synopsis in advertising
-#   language ("epic", "legends") with little opinion, and `train_08197` spends the visible part
-#   praising the city and its setting.
-# - **Negation does not seem to be the main failure.** Only one of the ten (`train_18217`, "isn't
-#   at all true of his replacement") hinges on a negation, which is a hint rather than a
-#   measurement; the full-validation negation analysis is left to Phase 4.
+#   language ("epic", "legends") with little opinion.
+# - **Possible label noise or a late turn.** The visible part of `train_08197` (label negative)
+#   praises how the film captures the city; with only 600 characters shown we cannot tell whether
+#   the review turns negative later or the label is off.
+# - **Negation appears in most excerpts, but its causal role is unmeasured.** Negation tokens or
+#   litotes occur in many of the ten ("no redeeming qualities whatsoever", "will not get",
+#   "don't get it", "not a gorefest", "isn't so bad", "not enduring", "nothing less than a
+#   masterpiece", "cannot stay indifferent"). In the false negatives these push towards the
+#   negative class (LR gives `no`, `not`, `nothing` coefficients of -5.4 to -6.6), and phrases like
+#   "isn't so bad" or "nothing less than a masterpiece" are litotes that a bag of words cannot
+#   read as praise. Whether negation *caused* any of these errors is not measured here.
 
 # %% [markdown]
 # ## 7. Accuracy by review length
@@ -465,7 +470,7 @@ md(
 lengths = token_lengths(val["text_clean"].tolist())
 bucket_tbl = ev.accuracy_by_bucket(y_val, {k: preds[f"pred_{k}"].to_numpy() for k in KEYS}, lengths)
 display(bucket_tbl.pivot(index="bucket", columns="model", values="accuracy")
-        .loc[ev.bucket_labels()].join(
+        .loc[ev.bucket_labels(), KEYS].join(
             bucket_tbl.drop_duplicates("bucket").set_index("bucket")["n"]).round(4))
 show(ev.plot_accuracy_by_bucket(bucket_tbl, BASELINES_FIGURES_DIR / "06_accuracy_by_length.png"))
 pct_over = {t: float(100 * (lengths > t).mean()) for t in (256, 512)}
@@ -478,6 +483,11 @@ summary["length"] = {
 
 # %%
 L = summary["length"]["buckets"]
+_b = summary["best_baseline"]
+acc_best = float(np.mean([L[b][_b] for b in L]))
+n_small, n_big = min(L[b]["n"] for b in L), max(L[b]["n"] for b in L)
+half_small = 100 * 1.96 * np.sqrt(acc_best * (1 - acc_best) / n_small)
+half_big = 100 * 1.96 * np.sqrt(acc_best * (1 - acc_best) / n_big)
 short, long_ = ev.bucket_labels()[0], ev.bucket_labels()[-1]
 md(
     f"**Answer.** Validation lengths: median {summary['length']['median_tokens']:.0f} tokens, "
@@ -487,8 +497,9 @@ md(
     + f". The lowest-accuracy bucket for {NAMES[summary['best_baseline']]} is "
     f"`{min(L, key=lambda b: L[b][summary['best_baseline']])}` "
     f"({min(L[b][summary['best_baseline']] for b in L):.3f}), so accuracy is not monotone in "
-    "length: the longest reviews are not the hardest for TF-IDF. Per-bucket samples are small (see n), so differences of a few points are within noise "
-    "(a binomial 95% interval on n ≈ 300 is about ±3–4 points). **Why this matters for Phase 3:** "
+    "length: the longest reviews are not the hardest for TF-IDF. Per-bucket samples are small (see n): the normal-approximation 95% half-width of an "
+    f"accuracy of {acc_best:.2f} is ±{half_small:.1f} points at n = {n_small} and ±{half_big:.1f} at n = {n_big}, "
+    "so most between-bucket differences are within noise. **Why this matters for Phase 3:** "
     "TF-IDF sees the *whole* review, whereas BERT truncates at 512 (or 256) tokens and discards the "
     f"rest. {pct_over[512]:.1f}% of validation reviews exceed 512 tokens; if BERT is worse on exactly "
     "these long reviews, the table above is the baseline to compare against."
@@ -512,7 +523,7 @@ eff = pd.DataFrame({
         "vocabulary size": int(results[k]["vocab_size"]),
     }
     for k in KEYS
-}).T
+}).T.astype({"vocabulary size": int})
 display(eff)
 print(f"CPU: {cpu}  (2A recorded: {results['svm']['cpu']})")
 summary["efficiency"] = {
@@ -532,7 +543,7 @@ md(
     f"reviews (cleaning + predict, CPU) and models are only "
     f"{min(E[k]['model_size_mb'] for k in KEYS):.1f}–{max(E[k]['model_size_mb'] for k in KEYS):.1f} MB. "
     "In Phase 4 these will be compared against BERT's GPU fine-tuning time, inference ms per 1k "
-    "reviews and checkpoint size (~440 MB)."
+    "reviews and checkpoint size (bert-base is expected to be around 440 MB; to be measured in Phase 4)."
 )
 
 # %% [markdown]
