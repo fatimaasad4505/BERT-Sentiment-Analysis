@@ -64,3 +64,5 @@ Helpers: `load_splits()`, `make_debug_subset(df, n)`.
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
 in test (kept), 123 test rows overlap with train (kept). Next: Phase 1B EDA.
+
+Phase 1B done (2026-12-04) — EDA complete; key finding: 13.3% of train reviews exceed 512 tokens, 41.3% exceed 256 (truncating at 512 discards 11.0% of tokens, at 256 31.8%). Review length does not differ by sentiment (rank-biserial r = 0.001). Next: Phase 2 classical baselines.

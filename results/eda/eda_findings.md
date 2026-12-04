@@ -1,0 +1,19 @@
+## Findings
+
+1. **Balanced classes.** Train has 11,188 negative / 11,223 positive reviews (49.92% / 50.08%), val 1,243 / 1,248, test 12,500 / 12,500 (50% / 50%), so accuracy is a fair headline metric and no class re-weighting is needed.
+2. **Markup noise is almost entirely `<br />`.** 58.64% of raw train reviews contain `<br`, versus 0.009% with an HTML entity and 0.40% with a URL (test: 58.14% / 0.008% / 0.42%); `clean_light` handles it.
+3. **Duplicates were small and label-consistent.** 98 train duplicate rows were dropped (0 conflicting-label groups); test keeps its 201 duplicate rows and 123 train-overlap rows, which are reported only.
+4. **Reviews are right-skewed in words.** Train median 173 words, mean 231.9, p90 455, p99 909, max 2459.
+5. **Token length is the key constraint.** Train median 222 BERT tokens, mean 298.1, p99 1145, max 3047; 87.9% of train reviews exceed 128 tokens, **41.3% exceed 256** and **13.3% exceed 512** (test: 40.1% / 12.3%).
+6. **Truncation costs real text.** Cutting at 256 tokens discards 31.8% of all train tokens, cutting at 512 discards 11.0% (test: 30.6% / 10.3%).
+7. **Splits look alike.** Median token length is 222 / 222 / 219 (train / val / test) and the share over 512 tokens is 13.3% / 13.2% / 12.3%, so validation lengths are representative of test (2,491 val reviews).
+8. **Length carries no sentiment signal.** Median length is 173 words for both classes (means 228.7 vs 235.1); Mann-Whitney U = 62,842,321.5, p = 0.9000, rank-biserial r = 0.0010 (negligible).
+9. **Raw frequency is generic and class-agnostic.** Top positive unigrams: s (30,563), not (23,704), film (18,770), movie (17,240), like (8,129); top negative: not (30,878), s (28,767), movie (22,387), film (17,175), like (10,061). The two lists share most entries, and the token `s` (a leftover of splitting `film's`, `it's`) is a top-2 word in both classes.
+10. **Log-odds exposes class-specific vocabulary, but also names.** Top positive: edie (4.59), din (4.24), antwone (4.23), gunga (4.11), goldsworthy (4.04); top negative: boll (-4.90), uwe (-4.55), beowulf (-3.44), thunderbirds (-3.40), seagal (-3.32). Most of the extreme words are proper names or title-specific terms confined to a few films (a generalisation risk), mixed with true evaluative words such as unwatchable, waste, pointless in the top-20 negatives.
+11. **Negation is informative and not one-directional.** `not worth` appears in 174 negative vs 11 positive train reviews and `not good` in 92 vs 22, while `not bad` is split 76 vs 57 and `not great` 35 vs 44; `not` is the single most frequent negative-class unigram (30,878 occurrences).
+
+## Implications for later phases
+
+- **Phase 2 (baselines):** keep negations (already enforced by `NEGATIONS`) and use word uni+bigrams, since bigrams such as `does not`, `not worth` carry the negation context; consider treating the stray `s` token (possessive/contraction split) as a stop word or handling it in `clean_classical`; set `min_df` so single-film names do not dominate; tune on val only.
+- **Phase 3 (BERT):** `max_len=512` covers 86.7% of train reviews completely and discards 11.0% of tokens, versus 58.7% fully covered and 31.8% discarded at 256. Run a truncation experiment on the validation split only: head-only vs tail-only vs head+tail (e.g. first ~128 + last ~382 tokens), with 256 as a cheaper-compute comparison point; choose by val metrics, never by test.
+- **Phase 4 (error analysis):** candidate error categories are (a) reviews longer than 512 tokens whose verdict sits in the truncated part, (b) negation constructs such as `not bad` / `not worth`, (c) mixed or contradicting-vocabulary reviews (heuristic candidates from section 8, not verified sarcasm), and (d) reviews dominated by film-specific names. Length itself is not a confound (see finding 8).
