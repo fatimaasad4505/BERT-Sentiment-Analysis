@@ -1,0 +1,66 @@
+# CLAUDE.md — BERT Sentiment Analysis on IMDb
+
+## Project
+University Introduction to Data Science project: classify IMDb reviews as positive/negative by fine-tuning
+`bert-base-uncased`, compared against classical TF-IDF baselines. Dataset: Hugging Face `stanfordnlp/imdb`
+(25,000 train / 25,000 test, balanced; label 0 = negative, 1 = positive; the "unsupervised" split is ignored).
+Machine: native Windows, NVIDIA RTX 3070 8 GB.
+
+Plan:
+1. **Phase 1 — EDA & data prep** (1A: env + data pipeline; 1B: EDA notebook)
+2. **Phase 2 — Classical baselines** (TF-IDF + linear models)
+3. **Phase 3 — BERT fine-tuning**
+4. **Phase 4 — Evaluation & explainability**
+5. **Phase 5 — Gradio demo**
+
+## Non-negotiable rules
+1. Random seed is 42 everywhere (Python `random`, NumPy, `transformers.set_seed` where relevant, dataset splitting).
+2. The 25k test split is never used for any decision. It is only loaded, lightly cleaned, saved, and reported on (counts, duplicates). Never drop or alter test rows.
+3. Text for BERT stays mostly raw: only HTML line breaks and whitespace are normalised. No lowercasing, no punctuation removal, no stop-word removal for BERT text.
+4. Negation words must never be removed by any cleaning function.
+5. All logic lives in `src/`. Notebooks (later) only import and call it.
+6. Every dependency you install is pinned to its exact installed version in `requirements.txt`.
+7. Do not push to any remote, create a GitHub repo, or log in to Hugging Face. Local git only.
+8. Windows rules:
+   a. Always run Python through the venv interpreter explicitly: `.venv/Scripts/python.exe -m <module>` (e.g. `.venv/Scripts/python.exe -m pip ...`, `.venv/Scripts/python.exe -m pytest`). Never rely on `source activate` or on a bare `python`/`pip` on PATH.
+   b. Every file open/read/write passes `encoding="utf-8"` explicitly (Windows defaults to cp1252 and the reviews contain non-ASCII characters). pandas/JSON writes included.
+   c. Build every path with `pathlib.Path`; never hard-code `/` or `\` separators in strings.
+   d. Any code that uses multiprocessing (`datasets.map(num_proc=...)`, DataLoader `num_workers>0`) must only run under an `if __name__ == "__main__":` guard in a script, never in a notebook. In notebooks and library defaults, use `num_proc=None` / `num_workers=0`.
+
+## Platform
+Native Windows (not WSL). Shell commands run in Git Bash. Always call `.venv/Scripts/python.exe -m ...`
+and follow Windows rules 8a–8d above. Python 3.12, torch `2.15.0+cu134`.
+
+## Key commands
+| Task | Git Bash | PowerShell |
+|---|---|---|
+| Build data | `.venv/Scripts/python.exe -m src.data` | `.\.venv\Scripts\python.exe -m src.data` |
+| Rebuild data | `.venv/Scripts/python.exe -m src.data --force` | `.\.venv\Scripts\python.exe -m src.data --force` |
+| All tests | `.venv/Scripts/python.exe -m pytest -q` | `.\.venv\Scripts\python.exe -m pytest -q` |
+| Fast tests | `.venv/Scripts/python.exe -m pytest -q -m "not slow"` | `.\.venv\Scripts\python.exe -m pytest -q -m "not slow"` |
+| Lint | `.venv/Scripts/python.exe -m ruff check .` | `.\.venv\Scripts\python.exe -m ruff check .` |
+
+Human activation in PowerShell: `.\.venv\Scripts\Activate.ps1`
+(if blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
+
+## Notebook convention (all phases)
+Notebooks are authored as jupytext percent-format `.py` files in `notebooks/`, paired to `.ipynb`, and executed with
+`.venv/Scripts/python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=bert-imdb <notebook>.ipynb`.
+Executed `.ipynb` files with outputs are committed. Notebooks never use multiprocessing (`num_proc`/`num_workers` stay
+at None/0); long GPU training goes in `src/train.py` with a `__main__` guard.
+
+## Data contract
+`data/processed/{train,val,test}.parquet` (gitignored; rebuild with `src.data`), columns exactly
+`review_id, text, text_clean, label` (label int64), sorted by `review_id` (`train_00000`, `test_00000`, ... using the original HF index).
+- `text`: raw review, untouched.
+- `text_clean`: `clean_light(text)` — HTML `<br />` → space, entities unescaped, whitespace collapsed. **Use for BERT and display.**
+- `clean_classical(text)`: lowercase, contractions expanded, letters only, stop words removed except `NEGATIONS`. **For TF-IDF only**; computed on the fly, not stored.
+Train is deduplicated (key = `clean_light(text).lower()`; conflicting-label groups dropped entirely, else first kept);
+val is a stratified 10% of deduped train (seed 42); test is never filtered.
+`results/data_split_manifest.json` (committed) records counts, dedupe stats, library versions, fingerprints and SHA-256 hashes.
+Helpers: `load_splits()`, `make_debug_subset(df, n)`.
+
+## Status
+Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
+test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
+in test (kept), 123 test rows overlap with train (kept). Next: Phase 1B EDA.

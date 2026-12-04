@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "dataset_name": "stanfordnlp/imdb",
+  "val_fraction": 0.1,
+  "rows": {
+    "train": 22411,
+    "val": 2491,
+    "test": 25000
+  },
+  "label_counts": {
+    "train": {
+      "0": 11188,
+      "1": 11223
+    },
+    "val": {
+      "0": 1243,
+      "1": 1248
+    },
+    "test": {
+      "0": 12500,
+      "1": 12500
+    }
+  },
+  "dedupe": {
+    "train_conflict_groups": 0,
+    "train_conflict_rows_dropped": 0,
+    "train_duplicate_rows_dropped": 98,
+    "train_total_rows_dropped": 98,
+    "test_duplicate_rows": 201,
+    "train_test_overlap_rows": 123
+  },
+  "datasets_version": "5.2.0",
+  "transformers_version": "5.26.0",
+  "hf_fingerprints": {
+    "train": "b22c1504b46f1653",
+    "test": "41977005d781de1c"
+  },
+  "sha256": {
+    "train": "993b9c1efc0d094fedadc7c4b7bc13de41792dff18f0a2d50f78e38c338eb48d",
+    "val": "cd8dedfdcc348570dc982cfe117457eaed8f0c7b23e96eba765d284fc6d46f47",
+    "test": "b40627a36231496061b272bad21b21fe91a311d4a0f9a886af2ebb10852ee3a4"
+  },
+  "created_at": "2026-12-04T15:28:49.182725+00:00"
+}
