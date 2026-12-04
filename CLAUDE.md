@@ -39,7 +39,7 @@ and follow Windows rules 8a–8d above. Python 3.12, torch `2.15.0+cu134`.
 | All tests | `.venv/Scripts/python.exe -m pytest -q` | `.\.venv\Scripts\python.exe -m pytest -q` |
 | Fast tests | `.venv/Scripts/python.exe -m pytest -q -m "not slow"` | `.\.venv\Scripts\python.exe -m pytest -q -m "not slow"` |
 | Baselines smoke run | `.venv/Scripts/python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` | `.\.venv\Scripts\python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` |
-| Baselines full run | `.venv/Scripts/python.exe -m src.baselines --force > data/logs/baselines_full.log 2>&1` | `.\.venv\Scripts\python.exe -m src.baselines --force *> data\logsaselines_full.log` |
+| Baselines full run | `.venv/Scripts/python.exe -m src.baselines --force > data/logs/baselines_full.log 2>&1` | `.\.venv\Scripts\python.exe -m src.baselines --force *> data\logs\baselines_full.log` |
 | Lint | `.venv/Scripts/python.exe -m ruff check .` | `.\.venv\Scripts\python.exe -m ruff check .` |
 
 Human activation in PowerShell: `.\.venv\Scripts\Activate.ps1`
