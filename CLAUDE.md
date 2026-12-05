@@ -145,3 +145,5 @@ Phase 3A done (2026-12-05) — best BERT `p3_bert_L256_head_tail_lr2e-5_s42`: va
 Phase 3 done (2026-12-05) — final BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM F1 0.8966. Next: Phase 4 evaluation on the test set (once).
 
 Phase 4A done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402 [0.9372, 0.9432]; DistilBERT F1 0.9283; best baseline SVM F1 0.8914; BERT vs SVM McNemar p = 8.1e-126 (Holm 1.6e-125). Next: Phase 4B evaluation notebook.
+
+Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT error causes: mixed_sentiment 17, sarcasm_irony 6, comparison_to_other_works 5 (of 40 tagged errors; label_noise 4, verdict_truncated 3). Next: Phase 4C explainability and robustness.

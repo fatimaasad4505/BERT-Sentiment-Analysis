@@ -1,0 +1,41 @@
+review_id,error_type,label,pred,prob_pos,n_tokens,primary_tag,secondary_tags,note
+test_09304,FP,0,1,0.7951813340187073,255,mixed_sentiment,comparison_to_other_works,Complains about copy quality and slow pace yet praises gore and atmosphere; verdict is close.
+test_08909,FP,0,1,0.84065181016922,830,verdict_truncated,mixed_sentiment,Scathing verdict in the cut middle; kept text ends with praise for acting and production values.
+test_02468,FP,0,1,0.9887337684631348,361,sarcasm_irony,,Mock praise as the best film for stoned viewers; final line says it took no talent.
+test_11937,FP,0,1,0.9871664643287659,599,sarcasm_irony,,Reviewer laughs at incompetence and calls it a gem; ironic praise of a terrible film.
+test_10140,FP,0,1,0.8533025979995728,194,mixed_sentiment,,Nostalgic fondness for the star set against open contempt for acting and formulaic story.
+test_09292,FP,0,1,0.9855521321296692,496,label_noise,plot_summary_dominates,Three plot summaries then a friendly verdict calling it fun and good; label seems wrong.
+test_01519,FP,0,1,0.7263285517692566,705,verdict_truncated,comparison_to_other_works,Harsh verdict on Lewis's performance is cut; kept tail praises other comedies by comparison.
+test_00992,FP,0,1,0.7277336716651917,541,comparison_to_other_works,sarcasm_irony,"Mostly film-history digressions on earlier versions; dry mockery, verdict is the final burning line."
+test_08042,FP,0,1,0.948441743850708,156,comparison_to_other_works,,Praises an older Hindi film as better and accuses this one of copying.
+test_06622,FP,0,1,0.8037521243095398,251,mixed_sentiment,comparison_to_other_works,Calls it the weakest Trek film but lists many praised scenes and performances.
+test_05456,FP,0,1,0.5718263387680054,198,plot_summary_dominates,sarcasm_irony,Mocking retelling of the serial's plot and sets; no explicit verdict.
+test_00949,FP,0,1,0.8941442370414734,198,sarcasm_irony,plot_summary_dominates,Disappointed review closing with mock endorsement; describes the gun plot at length.
+test_05820,FP,0,1,0.9973374009132385,181,label_noise,,Warm praise of the film throughout; negative label contradicts the text.
+test_10205,FP,0,1,0.9698140025138855,150,mixed_sentiment,,Video called trash but soundtrack praised; reviewer mostly promotes a band.
+test_01037,FP,0,1,0.9480584859848022,205,comparison_to_other_works,sarcasm_irony,Angry about the sequel but praises the original; sarcastic praise of another film.
+test_09039,FP,0,1,0.7734731435775757,167,mixed_sentiment,comparison_to_other_works,"Hedged: not as bad as others, charming yet horrible by modern standards."
+test_09561,FP,0,1,0.9915215969085693,1253,comparison_to_other_works,mixed_sentiment;verdict_truncated,Almost all about Olivier and Branagh versions; criticism sits mostly in the cut middle.
+test_05553,FP,0,1,0.9126699566841125,406,mixed_sentiment,,Scorches the film but lavishly praises one actor; ending reads as ironic hope.
+test_08633,FP,0,1,0.5182414054870605,928,verdict_truncated,sarcasm_irony,Detailed takedown cut; kept tail ends recommending it for laughs.
+test_06726,FP,0,1,0.9961903095245361,177,sarcasm_irony,,"Opens by calling it the best Seagal work, then says he is done."
+test_20768,FN,1,0,0.15247340500354767,184,mixed_sentiment,,Lists technical complaints but gives seven out of ten for effort.
+test_21699,FN,1,0,0.025613917037844658,473,mixed_sentiment,,"Funny start, weak middle, says rent it; rates seven."
+test_13317,FN,1,0,0.0032224839087575674,186,label_noise,mixed_sentiment,Mostly laments the show's decline; only the actors are praised. Positive label looks doubtful.
+test_23487,FN,1,0,0.42051780223846436,234,mixed_sentiment,,"Brilliant first two thirds, then a disappointing ending; verdict still positive."
+test_18530,FN,1,0,0.06441766023635864,520,sarcasm_irony,,"Gleeful praise phrased with vile, repulsive, appalling vocabulary; cult-film humour."
+test_22114,FN,1,0,0.06742378324270248,437,mixed_sentiment,,"Admits rating two as cinema, yet enjoyed the shock stunts; disgusting words used approvingly."
+test_20953,FN,1,0,0.010228808969259262,93,negation,mixed_sentiment,Guilty pleasure; repeated no and not about substance read as criticism.
+test_14465,FN,1,0,0.010388216935098171,125,mixed_sentiment,negation,"Dreadful acting, no direction, but hilarious and recommended; so-bad-it's-good."
+test_18147,FN,1,0,0.004142016638070345,157,sarcasm_irony,negation,"Says film is awful, yet laughing makes it worth the money."
+test_14863,FN,1,0,0.27038389444351196,925,mixed_sentiment,plot_summary_dominates,Long plot retelling; calls it weakest of trilogy yet entertaining and better for its contrivances.
+test_20097,FN,1,0,0.21576356887817383,185,mixed_sentiment,,"Praises the devil actor and leads, blames the director; crude joke tone."
+test_14329,FN,1,0,0.08006925880908966,198,other,,Clearly enthusiastic fan review of a screening; cause of the negative score unclear.
+test_21931,FN,1,0,0.008745182305574417,361,mixed_sentiment,,"Terrible acting but unique, must-see oddity; praise comes as a warning."
+test_16999,FN,1,0,0.15412120521068573,608,label_noise,mixed_sentiment,Gives five out of ten and calls it middle of the road; positive label questionable.
+test_13057,FN,1,0,0.17258979380130768,904,comparison_to_other_works,plot_summary_dominates,Plot retelling; kept tail dwells on disappointing later Muppet film before praising this one.
+test_18713,FN,1,0,0.057918086647987366,158,mixed_sentiment,,Enjoyed the series but sound mixing is repeatedly criticised.
+test_24438,FN,1,0,0.0064882696606218815,70,mixed_sentiment,negation,Praises two actors but says chemistry was lacking and nemesis absent.
+test_21778,FN,1,0,0.020177319645881653,264,negation,,"Defends film against another reviewer, using negated criticisms like not a no-story film."
+test_19324,FN,1,0,0.3436996042728424,310,mixed_sentiment,negation,Calls it sheer fun yet not perfect; later complaints about music replacement.
+test_17101,FN,1,0,0.34383729100227356,166,plot_summary_dominates,,Mostly retells the Twilight Zone plot; only mild remark about predictability.
