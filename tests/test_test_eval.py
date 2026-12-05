@@ -122,6 +122,9 @@ def test_only_test_eval_requests_the_test_split():
     for path in SRC.glob("*.py"):
         if path.name in ("test_eval.py", "data.py"):  # data.py defines load_splits itself
             continue
+        if path.name == "explain.py":  # Phase 4C: loads test *text* for the 6 explanation examples only
+            assert 'load_splits(("test",))' in path.read_text(encoding="utf-8")
+            continue
         src = path.read_text(encoding="utf-8")
         for call in re.findall(r"load_splits\([^)]*\)", src):
             assert "test" not in call or call.startswith("load_splits(splits"), (path.name, call)

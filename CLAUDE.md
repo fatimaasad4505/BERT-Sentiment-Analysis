@@ -117,6 +117,13 @@ Phase 3 facts:
 
 Do not use `Trainer` for inference (a length-grouped sampler shuffles `predict()` rows); `src/inference.py` (`load_transformer`, `predict_transformer`, `load_baseline`, `predict_baseline`, `model_fingerprints`) is the reusable, test-split-independent inference code (Phase 5 demo).
 
+## Phase 4C modules and files
+- `src/inference.py`: `load_transformer`, `predict_transformer`, `load_baseline`, `predict_baseline`, `model_fingerprints` (CPU fp32 or GPU fp16; never touches the test split).
+- `src/explain.py`: `occlusion_attributions(text, model, tokenizer, max_len, strategy, device, fp16, batch_size)` (word deletion; at most 300 words; one forward pass per word), `top_words`, `select_examples` (6 test examples from BERT predictions), plotting helpers, and the `python -m src.explain` CLI. It asserts `model_fingerprints()` equals `TEST_EVAL_DONE.json`, checks that the full-text `prob_pos` of the 6 examples matches `test_predictions.parquet` within 0.01, and never uses test predictions for a metric. Occlusion is a per-input view of this model's output, not a full explanation (unreliable when words interact, e.g. "not ... good"; saturated for very confident predictions).
+- `src/robustness.py`: the 28 hand-written sentences (`NEGATION_PAIRS`, `SARCASM`, `OUT_OF_DOMAIN`, `robustness_frame()`); illustrations, not rates. Transformers get `clean_light(text)`, baselines raw text.
+- `results/explain/` (committed): `attributions.json`, `robustness_predictions.csv`, `robustness_summary.csv`. Figures 09/10 in `results/figures/test/`; `results/test/evaluation_findings.md` and `evaluation_summary.json` are finalised by notebook section 11.
+- Command: `.venv/Scripts/python.exe -m src.explain > data/logs/phase4c_explain.log 2>&1` (PowerShell: `.\.venv\Scripts\python.exe -m src.explain *> data\logs\phase4c_explain.log`).
+
 `results/test/` (committed):
 - `protocol.md`: written before the run: models, sha256 fingerprints, inputs, metrics, success criteria.
 - `validation_reproduction.json`: gate table (stored vs re-computed validation predictions).
@@ -147,3 +154,5 @@ Phase 3 done (2026-12-05) — final BERT `p3_bert_L256_head_tail_lr2e-5_s42`: va
 Phase 4A done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402 [0.9372, 0.9432]; DistilBERT F1 0.9283; best baseline SVM F1 0.8914; BERT vs SVM McNemar p = 8.1e-126 (Holm 1.6e-125). Next: Phase 4B evaluation notebook.
 
 Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT error causes: mixed_sentiment 17, sarcasm_irony 6, comparison_to_other_works 5 (of 40 tagged errors; label_noise 4, verdict_truncated 3). Next: Phase 4C explainability and robustness.
+
+Phase 4 done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402; DistilBERT F1 0.9283; best baseline TF-IDF + Linear SVM F1 0.8914; negation pairs flipped correctly: BERT 7/8, SVM 2/8. Next: Phase 5 demo app.

@@ -27,7 +27,7 @@ test_18530,FN,1,0,0.06441766023635864,520,sarcasm_irony,,"Gleeful praise phrased
 test_22114,FN,1,0,0.06742378324270248,437,mixed_sentiment,,"Admits rating two as cinema, yet enjoyed the shock stunts; disgusting words used approvingly."
 test_20953,FN,1,0,0.010228808969259262,93,negation,mixed_sentiment,Guilty pleasure; repeated no and not about substance read as criticism.
 test_14465,FN,1,0,0.010388216935098171,125,mixed_sentiment,negation,"Dreadful acting, no direction, but hilarious and recommended; so-bad-it's-good."
-test_18147,FN,1,0,0.004142016638070345,157,sarcasm_irony,negation,"Says film is awful, yet laughing makes it worth the money."
+test_18147,FN,1,0,0.004142016638070345,157,mixed_sentiment,negation,"Says film is awful, yet laughing makes it worth the money."
 test_14863,FN,1,0,0.27038389444351196,925,mixed_sentiment,plot_summary_dominates,Long plot retelling; calls it weakest of trilogy yet entertaining and better for its contrivances.
 test_20097,FN,1,0,0.21576356887817383,185,mixed_sentiment,,"Praises the devil actor and leads, blames the director; crude joke tone."
 test_14329,FN,1,0,0.08006925880908966,198,other,,Clearly enthusiastic fan review of a screening; cause of the negative score unclear.

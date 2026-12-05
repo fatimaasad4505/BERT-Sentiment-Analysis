@@ -55,6 +55,7 @@ CV_FOLDS = 5
 TEST_RESULTS_DIR = RESULTS_DIR / "test"
 TEST_FIGURES_DIR = FIGURES_DIR / "test"
 TEST_DONE_MARKER = TEST_RESULTS_DIR / "TEST_EVAL_DONE.json"
+EXPLAIN_RESULTS_DIR = RESULTS_DIR / "explain"  # Phase 4C
 PHASE4_MODELS = ("nb", "lr", "svm", "distilbert", "bert")
 # (low, high, label) in BERT tokens incl. special tokens; upper edges inclusive. Same edges as Phase 2B.
 LENGTH_BUCKETS = ((0, 128, "≤128"), (129, 256, "129–256"), (257, 512, "257–512"), (513, None, ">512"))
@@ -86,5 +87,5 @@ def ensure_dirs() -> None:
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
               EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR,
               BERT_RESULTS_DIR, BERT_RUNS_DIR, BERT_MODELS_DIR, CHECKPOINTS_DIR,
-              TEST_RESULTS_DIR, TEST_FIGURES_DIR):
+              TEST_RESULTS_DIR, TEST_FIGURES_DIR, EXPLAIN_RESULTS_DIR):
         d.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,13 @@
+set,model,metric,n_correct,n,value
+negation,bert,accuracy,15,16,0.9375
+sarcasm,bert,accuracy,0,4,0.0
+out_of_domain,bert,accuracy,7,8,0.875
+negation,bert,pairs_flipped_correctly,7,8,0.875
+negation,distilbert,accuracy,13,16,0.8125
+sarcasm,distilbert,accuracy,0,4,0.0
+out_of_domain,distilbert,accuracy,7,8,0.875
+negation,distilbert,pairs_flipped_correctly,5,8,0.625
+negation,svm,accuracy,10,16,0.625
+sarcasm,svm,accuracy,1,4,0.25
+out_of_domain,svm,accuracy,8,8,1.0
+negation,svm,pairs_flipped_correctly,2,8,0.25

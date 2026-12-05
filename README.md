@@ -52,8 +52,8 @@ Run with `python -m src.baselines`; artefacts in `results/baselines/`. Test-set 
 | TF-IDF + Logistic Regression | C=4, ngram (1,2) | 0.8936 | 0.8953 | 9.0 | 250 |
 | TF-IDF + Linear SVM | C=0.3, ngram (1,2) | 0.8948 | 0.8966 | 9.2 | 190 |
 
-### Test set (25,000 reviews, evaluated once)
-Frozen models scored once with `python -m src.test_eval` (protocol: `results/test/protocol.md`; nothing changed after seeing results). Transformers: `prob_pos >= 0.5`; intervals are paired percentile bootstraps (1,000 resamples). Train time is on CPU for the baselines and on the RTX 3070 (fp16) for the transformers; GPU ms/1k is a full fp16 pass incl. tokenisation, CPU ms/1k uses a 1,000-review subset, fp32, 12 threads.
+## Phase 4 — Test results
+The 25,000 test reviews were scored once with frozen models (`python -m src.test_eval`; protocol in `results/test/protocol.md`; nothing was changed after seeing results). Transformers: `prob_pos >= 0.5`; intervals are paired percentile bootstraps (1,000 resamples). Train time is on CPU for the baselines and on the RTX 3070 (fp16) for the transformers; GPU ms/1k is a full fp16 pass incl. tokenisation, CPU ms/1k uses a 1,000-review subset, fp32, 12 threads.
 
 | Model | Accuracy [95% CI] | F1 | ROC-AUC | Train time (s) | GPU ms/1k | CPU ms/1k | Size (MB) |
 |---|---|---|---|---|---|---|---|
@@ -63,7 +63,15 @@ Frozen models scored once with `python -m src.test_eval` (protocol: `results/tes
 | DistilBERT | 0.9274 [0.9242, 0.9305] | 0.9283 | 0.9790 | 203.6 | 1,244 | 75,941 | 256.1 |
 | BERT-base | 0.9395 [0.9364, 0.9424] | 0.9402 | 0.9846 | 363.5 | 2,151 | 275,552 | 418.4 |
 
-BERT beats the SVM by +4.9 F1 points (95% CI 4.5–5.3; McNemar p < 1e-100) and DistilBERT by +1.2 (0.9–1.4; p = 1.6e-21). Removing the 123 test reviews that also appear in train/val changes accuracy by at most 0.0004.
+![Test metrics by model](results/figures/test/01_test_metrics.png)
+
+![F1 vs CPU speed](results/figures/test/05_f1_vs_cpu_speed.png)
+
+- BERT beats the best baseline (Linear SVM) by +4.9 F1 points (95% CI 4.5–5.3; McNemar p < 1e-100) and DistilBERT by +1.2 (0.9–1.4; Holm p = 1.6e-21). Removing the 123 test reviews that also appear in train/val changes accuracy by at most 0.0004.
+- Accuracy costs CPU time: about 0.32 s (SVM), 76 s (DistilBERT) and 276 s (BERT) per 1,000 reviews; DistilBERT keeps 1.2 F1 points less than BERT at 28% of its CPU time.
+- 72.8% of BERT's 1,513 errors are made with confidence ≥ 0.9; in a 40-error sample (one reader, kinds not rates) the largest groups are mixed sentiment (18), sarcasm/irony (5) and comparison to other works (5), with a "so bad it's good" pattern running through them.
+- Occlusion attributions (`src/explain.py`) point to sentiment words a human would also choose, but predictions are so confident that no single word moves `prob_pos` by more than 0.008 in the 6 examples.
+- On 28 hand-written sentences (illustrations, not rates) BERT flips 7/8 negation pairs correctly (DistilBERT 5/8, SVM 2/8) but misclassifies all 4 sarcastic reviews, as does DistilBERT. Full findings: `results/test/evaluation_findings.md`.
 
 ## Phase 3 — BERT highlights
 Notebook: `notebooks/03_bert_finetune.ipynb` (helpers in `src/bert_analysis.py`); figures in `results/figures/bert/`, numbers in `results/bert/bert_summary.json`, write-up in `results/bert/bert_findings.md`. Runs: `python -m src.experiments run` (lr 2e-5, 2 epochs, max length 256, fp16, seed 42; 18.7 GPU minutes in total). Test-set results come in Phase 4.
