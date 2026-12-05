@@ -1,0 +1,58 @@
+{
+  "mcnemar_exact": {
+    "distilbert": {
+      "b": 661,
+      "c": 358,
+      "n_discordant": 1019,
+      "p_value": 1.5522821948852612e-21
+    },
+    "svm": {
+      "b": 1916,
+      "c": 714,
+      "n_discordant": 2630,
+      "p_value": 8.133899568401574e-126
+    },
+    "lr": {
+      "b": 1928,
+      "c": 714,
+      "n_discordant": 2642,
+      "p_value": 8.755593622369113e-128
+    },
+    "nb": {
+      "b": 2763,
+      "c": 759,
+      "n_discordant": 3522,
+      "p_value": 3.796217602576111e-265
+    }
+  },
+  "holm_adjusted": {
+    "distilbert": 1.5522821948852612e-21,
+    "svm": 1.6267799136803149e-125,
+    "lr": 2.626678086710734e-127,
+    "nb": 1.5184870410304445e-264
+  },
+  "paired_bootstrap_f1": {
+    "svm": {
+      "point_diff": 0.04880586402807208,
+      "mean_diff": 0.0487979925945353,
+      "ci_low": 0.04469429889631309,
+      "ci_high": 0.0529249752995572,
+      "share_le_0": 0.0,
+      "n_boot": 1000
+    },
+    "distilbert": {
+      "point_diff": 0.011901218613784237,
+      "mean_diff": 0.011848046140497075,
+      "ci_low": 0.009318130881465755,
+      "ci_high": 0.014387105645195372,
+      "share_le_0": 0.0,
+      "n_boot": 1000
+    }
+  },
+  "holm_family": [
+    "bert vs distilbert",
+    "bert vs svm",
+    "bert vs lr",
+    "bert vs nb"
+  ]
+}

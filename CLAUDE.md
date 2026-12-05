@@ -105,6 +105,30 @@ Phase 3 facts:
 - Models (gitignored): `models/bert/<run_id>/`. `results/bert/` and `results/experiments_log.csv` are committed. `results/bert/benchmark.json` holds the speed benchmark.
 - Pitfalls found: `USE_HUB_KERNELS=NO` is set in `src/config.py` (v5 otherwise downloads Hub kernels for DistilBERT and gets rate-limited); v5 also length-groups the eval sampler under `group_by_length`, so `src/train.py` uses a sequential-eval Trainer subclass (otherwise `predict()` is not in dataset order); a resumed run's `train_time_s` only covers the time after the resume.
 
+## Phase 4 rules
+1. The test split is scored exactly once. Only `src/test_eval.py` may produce predictions on it. It writes `results/test/TEST_EVAL_DONE.json` as its last action and refuses to run again if that file exists, unless `--force` is passed. Never pass `--force` without my explicit approval in chat.
+2. Nothing is chosen or changed after seeing test results: no model, checkpoint, hyperparameter, truncation strategy, preprocessing or decision threshold. Decision rule: transformers predict positive when `prob_pos >= 0.5` (argmax); baselines use their own `predict`.
+3. Models are evaluated exactly as saved. BERT and DistilBERT run_ids are read from `selection.json`; `max_len` and truncation strategy are read from each run's `config.json` (never hard-coded). Transformers take `text_clean`; baselines take `clean_classical(text)` computed from the raw `text` column.
+4. Predictions from different models are always joined on `review_id`, never by row position.
+5. The validation reproduction gate must pass before the test split is loaded. If it fails, stop and ask.
+6. No training. No new dependencies (if something seems to need one, stop and ask). No `git push`, no Hugging Face login, no `push_to_hub`.
+7. Use the API of the installed library versions.
+8. Do not modify `results/experiments_log.csv`, any Phase 1-3 result file, or any file under `models/`.
+
+Do not use `Trainer` for inference (a length-grouped sampler shuffles `predict()` rows); `src/inference.py` (`load_transformer`, `predict_transformer`, `load_baseline`, `predict_baseline`, `model_fingerprints`) is the reusable, test-split-independent inference code (Phase 5 demo).
+
+`results/test/` (committed):
+- `protocol.md`: written before the run: models, sha256 fingerprints, inputs, metrics, success criteria.
+- `validation_reproduction.json`: gate table (stored vs re-computed validation predictions).
+- `test_predictions.parquet`: per test review `review_id, label, n_tokens, in_train_overlap, pred_<m>, score_<m>` for nb, lr, svm, distilbert, bert.
+- `test_metrics.csv/json`: accuracy/F1 with bootstrap CIs, precision, recall, ROC-AUC, val and test-val deltas (json adds confusion matrices).
+- `significance.csv/json`: exact McNemar (BERT vs others, Holm-adjusted) and paired-bootstrap F1 differences.
+- `overlap_sensitivity.csv`: metrics without the 123 train/val-overlap test rows.
+- `efficiency.csv`: train time/hardware, GPU and CPU ms per 1k, size, learned weights.
+- `TEST_EVAL_DONE.json`: done marker (fingerprints, versions, hardware, files written).
+
+Phase 4 commands: validation gate `.venv/Scripts/python.exe -m src.test_eval --check-val` (PowerShell: `.\.venv\Scripts\python.exe -m src.test_eval --check-val`); the one test run `.venv/Scripts/python.exe -m src.test_eval > data/logs/phase4_test_eval_run.log 2>&1` (PowerShell: `.\.venv\Scripts\python.exe -m src.test_eval *> data\logs\phase4_test_eval_run.log`). It is already done; do not rerun.
+
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
@@ -119,3 +143,5 @@ Phase 2 done (2026-12-05) — best baseline TF-IDF + Linear SVM: val acc 0.8948,
 Phase 3A done (2026-12-05) — best BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM baseline F1 0.8966; total GPU train time 18.7 min. Next: Phase 3B analysis notebook.
 
 Phase 3 done (2026-12-05) — final BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM F1 0.8966. Next: Phase 4 evaluation on the test set (once).
+
+Phase 4A done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402 [0.9372, 0.9432]; DistilBERT F1 0.9283; best baseline SVM F1 0.8914; BERT vs SVM McNemar p = 8.1e-126 (Holm 1.6e-125). Next: Phase 4B evaluation notebook.

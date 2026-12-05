@@ -1,0 +1,6 @@
+model,display_name,n_total,n_removed,n_kept,accuracy,f1,accuracy_all,f1_all
+nb,TF-IDF + Naive Bayes,25000,123,24877,0.8589,0.8561,0.8593,0.8561
+lr,TF-IDF + Logistic Regression,25000,123,24877,0.8905,0.8908,0.8909,0.8909
+svm,TF-IDF + Linear SVM,25000,123,24877,0.891,0.8913,0.8914,0.8914
+distilbert,DistilBERT,25000,123,24877,0.9271,0.9282,0.9274,0.9283
+bert,BERT-base,25000,123,24877,0.9393,0.9402,0.9395,0.9402

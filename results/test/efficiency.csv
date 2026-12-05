@@ -1,0 +1,6 @@
+model,display_name,train_time_s,train_hardware,gpu_ms_per_1k,cpu_ms_per_1k,model_size_mb,n_learned_weights
+nb,TF-IDF + Naive Bayes,8.163,"CPU: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",,364.8,3.23,100002
+lr,TF-IDF + Logistic Regression,8.963,"CPU: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",,332.4,2.09,50001
+svm,TF-IDF + Linear SVM,9.15,"CPU: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",,322.4,2.09,50001
+distilbert,DistilBERT,203.6,"GPU: NVIDIA GeForce RTX 3070, fp16",1244.5,75941.0,256.1,66955010
+bert,BERT-base,363.5,"GPU: NVIDIA GeForce RTX 3070, fp16",2150.9,275551.7,418.4,109483778

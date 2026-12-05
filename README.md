@@ -52,6 +52,19 @@ Run with `python -m src.baselines`; artefacts in `results/baselines/`. Test-set 
 | TF-IDF + Logistic Regression | C=4, ngram (1,2) | 0.8936 | 0.8953 | 9.0 | 250 |
 | TF-IDF + Linear SVM | C=0.3, ngram (1,2) | 0.8948 | 0.8966 | 9.2 | 190 |
 
+### Test set (25,000 reviews, evaluated once)
+Frozen models scored once with `python -m src.test_eval` (protocol: `results/test/protocol.md`; nothing changed after seeing results). Transformers: `prob_pos >= 0.5`; intervals are paired percentile bootstraps (1,000 resamples). Train time is on CPU for the baselines and on the RTX 3070 (fp16) for the transformers; GPU ms/1k is a full fp16 pass incl. tokenisation, CPU ms/1k uses a 1,000-review subset, fp32, 12 threads.
+
+| Model | Accuracy [95% CI] | F1 | ROC-AUC | Train time (s) | GPU ms/1k | CPU ms/1k | Size (MB) |
+|---|---|---|---|---|---|---|---|
+| TF-IDF + Naive Bayes | 0.8593 [0.8551, 0.8635] | 0.8561 | 0.9346 | 8.2 | – | 365 | 3.2 |
+| TF-IDF + Logistic Regression | 0.8909 [0.8870, 0.8946] | 0.8909 | 0.9589 | 9.0 | – | 332 | 2.1 |
+| TF-IDF + Linear SVM | 0.8914 [0.8874, 0.8950] | 0.8914 | 0.9589 | 9.2 | – | 322 | 2.1 |
+| DistilBERT | 0.9274 [0.9242, 0.9305] | 0.9283 | 0.9790 | 203.6 | 1,244 | 75,941 | 256.1 |
+| BERT-base | 0.9395 [0.9364, 0.9424] | 0.9402 | 0.9846 | 363.5 | 2,151 | 275,552 | 418.4 |
+
+BERT beats the SVM by +4.9 F1 points (95% CI 4.5–5.3; McNemar p < 1e-100) and DistilBERT by +1.2 (0.9–1.4; p = 1.6e-21). Removing the 123 test reviews that also appear in train/val changes accuracy by at most 0.0004.
+
 ## Phase 3 — BERT highlights
 Notebook: `notebooks/03_bert_finetune.ipynb` (helpers in `src/bert_analysis.py`); figures in `results/figures/bert/`, numbers in `results/bert/bert_summary.json`, write-up in `results/bert/bert_findings.md`. Runs: `python -m src.experiments run` (lr 2e-5, 2 epochs, max length 256, fp16, seed 42; 18.7 GPU minutes in total). Test-set results come in Phase 4.
 

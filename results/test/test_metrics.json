@@ -1,0 +1,147 @@
+{
+  "decision_rule": "transformers: positive iff prob_pos >= 0.5 (argmax of the softmax); baselines: their own predict(); no threshold tuning",
+  "n_bootstrap": 1000,
+  "seed": 42,
+  "models": {
+    "nb": {
+      "model": "nb",
+      "display_name": "TF-IDF + Naive Bayes",
+      "accuracy": 0.8593,
+      "accuracy_ci_low": 0.8551,
+      "accuracy_ci_high": 0.8635,
+      "precision": 0.876,
+      "recall": 0.8371,
+      "f1": 0.8561,
+      "f1_ci_low": 0.8512,
+      "f1_ci_high": 0.8608,
+      "roc_auc": 0.9346,
+      "val_accuracy": 0.8764,
+      "val_f1": 0.8774,
+      "delta_accuracy": -0.0171,
+      "delta_f1": -0.0213,
+      "confusion_matrix": [
+        [
+          11019,
+          1481
+        ],
+        [
+          2036,
+          10464
+        ]
+      ],
+      "n": 25000
+    },
+    "lr": {
+      "model": "lr",
+      "display_name": "TF-IDF + Logistic Regression",
+      "accuracy": 0.8909,
+      "accuracy_ci_low": 0.887,
+      "accuracy_ci_high": 0.8946,
+      "precision": 0.8911,
+      "recall": 0.8906,
+      "f1": 0.8909,
+      "f1_ci_low": 0.8869,
+      "f1_ci_high": 0.8948,
+      "roc_auc": 0.9589,
+      "val_accuracy": 0.8936,
+      "val_f1": 0.8953,
+      "delta_accuracy": -0.0027,
+      "delta_f1": -0.0044,
+      "confusion_matrix": [
+        [
+          11140,
+          1360
+        ],
+        [
+          1367,
+          11133
+        ]
+      ],
+      "n": 25000
+    },
+    "svm": {
+      "model": "svm",
+      "display_name": "TF-IDF + Linear SVM",
+      "accuracy": 0.8914,
+      "accuracy_ci_low": 0.8874,
+      "accuracy_ci_high": 0.895,
+      "precision": 0.8913,
+      "recall": 0.8915,
+      "f1": 0.8914,
+      "f1_ci_low": 0.8874,
+      "f1_ci_high": 0.8954,
+      "roc_auc": 0.9589,
+      "val_accuracy": 0.8948,
+      "val_f1": 0.8966,
+      "delta_accuracy": -0.0034,
+      "delta_f1": -0.0052,
+      "confusion_matrix": [
+        [
+          11141,
+          1359
+        ],
+        [
+          1356,
+          11144
+        ]
+      ],
+      "n": 25000
+    },
+    "distilbert": {
+      "model": "distilbert",
+      "display_name": "DistilBERT",
+      "accuracy": 0.9274,
+      "accuracy_ci_low": 0.9242,
+      "accuracy_ci_high": 0.9305,
+      "precision": 0.9162,
+      "recall": 0.9407,
+      "f1": 0.9283,
+      "f1_ci_low": 0.9252,
+      "f1_ci_high": 0.9316,
+      "roc_auc": 0.979,
+      "val_accuracy": 0.9189,
+      "val_f1": 0.9196,
+      "delta_accuracy": 0.0085,
+      "delta_f1": 0.0087,
+      "confusion_matrix": [
+        [
+          11425,
+          1075
+        ],
+        [
+          741,
+          11759
+        ]
+      ],
+      "n": 25000
+    },
+    "bert": {
+      "model": "bert",
+      "display_name": "BERT-base",
+      "accuracy": 0.9395,
+      "accuracy_ci_low": 0.9364,
+      "accuracy_ci_high": 0.9424,
+      "precision": 0.9289,
+      "recall": 0.9518,
+      "f1": 0.9402,
+      "f1_ci_low": 0.9372,
+      "f1_ci_high": 0.9432,
+      "roc_auc": 0.9846,
+      "val_accuracy": 0.9285,
+      "val_f1": 0.9292,
+      "delta_accuracy": 0.011,
+      "delta_f1": 0.011,
+      "confusion_matrix": [
+        [
+          11589,
+          911
+        ],
+        [
+          602,
+          11898
+        ]
+      ],
+      "n": 25000
+    }
+  }
+}

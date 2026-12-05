@@ -1,0 +1,63 @@
+{
+  "timestamp_utc": "2026-12-05T21:59:00+00:00",
+  "git_commit": "3d40f8d-dirty",
+  "versions": {
+    "torch": "2.15.0+cu134",
+    "transformers": "5.26.0",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "python": "3.12.9"
+  },
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700",
+  "cpu_platform_processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "cpu_threads_torch": 12,
+  "model_fingerprints": {
+    "nb": {
+      "models/baselines/nb.joblib": "b989398a0932ab9c0550a7521d703bc39854c44905f2d6d01f25135d93e7ca3a"
+    },
+    "lr": {
+      "models/baselines/lr.joblib": "c4ef288a82f9524000a0f3bfa1048e60d492ceecda65e8ae774bf1d612dca860"
+    },
+    "svm": {
+      "models/baselines/svm.joblib": "b4389d0738f7788bfbdb56860661bcc5bbed8adcb0bb8a46d542cd2f0d08492d"
+    },
+    "distilbert": {
+      "models/bert/p3_distilbert_L256_head_tail_lr2e-5_s42/model.safetensors": "ca26707c737958893291296945c0e4d80aa5ce661dc58a079c82b6aa8bf2721c"
+    },
+    "bert": {
+      "models/bert/p3_bert_L256_head_tail_lr2e-5_s42/model.safetensors": "bb3d84c0371660e60e81ac21a0a5ac5831b71ae1fb61237e0f25b01f51479064"
+    }
+  },
+  "run_ids": {
+    "distilbert": "p3_distilbert_L256_head_tail_lr2e-5_s42",
+    "bert": "p3_bert_L256_head_tail_lr2e-5_s42"
+  },
+  "transformer_settings": {
+    "distilbert": {
+      "max_len": 256,
+      "strategy": "head_tail",
+      "batch_gpu": 64,
+      "fp16": true
+    },
+    "bert": {
+      "max_len": 256,
+      "strategy": "head_tail",
+      "batch_gpu": 64,
+      "fp16": true
+    }
+  },
+  "decision_rule": "transformers: positive iff prob_pos >= 0.5 (argmax of the softmax); baselines: their own predict(); no threshold tuning",
+  "forced_rerun": false,
+  "files_written": [
+    "results/test/test_predictions.parquet",
+    "results/test/test_metrics.csv",
+    "results/test/test_metrics.json",
+    "results/test/significance.csv",
+    "results/test/significance.json",
+    "results/test/overlap_sensitivity.csv",
+    "results/test/efficiency.csv",
+    "results/test/TEST_EVAL_DONE.json"
+  ]
+}
