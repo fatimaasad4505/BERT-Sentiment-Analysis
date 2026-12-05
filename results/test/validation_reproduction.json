@@ -1,0 +1,127 @@
+{
+  "timestamp_utc": "2026-12-05T21:50:26+00:00",
+  "split": "val",
+  "versions": {
+    "torch": "2.15.0+cu134",
+    "transformers": "5.26.0",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "python": "3.12.9"
+  },
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "tolerances": {
+    "transformer_min_agreement": 0.995,
+    "transformer_max_abs_delta": 0.002,
+    "baseline": "pred identical; acc/F1 equal at 4 decimals"
+  },
+  "passed": true,
+  "models": [
+    {
+      "model": "nb",
+      "kind": "baseline",
+      "n": 2491,
+      "agreement": 1.0,
+      "accuracy": 0.8764,
+      "stored_accuracy": 0.8764,
+      "delta_accuracy": 0.0,
+      "f1": 0.8774,
+      "stored_f1": 0.8774,
+      "delta_f1": 0.0,
+      "max_abs_score_diff": 0.0,
+      "n_tokens_identical": null,
+      "checks": {
+        "pred_identical": true,
+        "accuracy_equal_4dp": true,
+        "f1_equal_4dp": true
+      },
+      "passed": true
+    },
+    {
+      "model": "lr",
+      "kind": "baseline",
+      "n": 2491,
+      "agreement": 1.0,
+      "accuracy": 0.8936,
+      "stored_accuracy": 0.8936,
+      "delta_accuracy": 0.0,
+      "f1": 0.8953,
+      "stored_f1": 0.8953,
+      "delta_f1": 0.0,
+      "max_abs_score_diff": 0.0,
+      "n_tokens_identical": null,
+      "checks": {
+        "pred_identical": true,
+        "accuracy_equal_4dp": true,
+        "f1_equal_4dp": true
+      },
+      "passed": true
+    },
+    {
+      "model": "svm",
+      "kind": "baseline",
+      "n": 2491,
+      "agreement": 1.0,
+      "accuracy": 0.8948,
+      "stored_accuracy": 0.8948,
+      "delta_accuracy": 0.0,
+      "f1": 0.8966,
+      "stored_f1": 0.8966,
+      "delta_f1": 0.0,
+      "max_abs_score_diff": 0.0,
+      "n_tokens_identical": null,
+      "checks": {
+        "pred_identical": true,
+        "accuracy_equal_4dp": true,
+        "f1_equal_4dp": true
+      },
+      "passed": true
+    },
+    {
+      "model": "distilbert",
+      "kind": "transformer",
+      "run_id": "p3_distilbert_L256_head_tail_lr2e-5_s42",
+      "n": 2491,
+      "agreement": 1.0,
+      "n_disagree": 0,
+      "accuracy": 0.9189,
+      "stored_accuracy": 0.9189,
+      "delta_accuracy": 0.0,
+      "f1": 0.9196,
+      "stored_f1": 0.9196,
+      "delta_f1": 0.0,
+      "max_abs_prob_diff": 8.718761279613574e-08,
+      "n_tokens_identical": true,
+      "checks": {
+        "agreement>=0.995": true,
+        "|d_accuracy|<=0.002": true,
+        "|d_f1|<=0.002": true,
+        "n_tokens_identical": true
+      },
+      "passed": true
+    },
+    {
+      "model": "bert",
+      "kind": "transformer",
+      "run_id": "p3_bert_L256_head_tail_lr2e-5_s42",
+      "n": 2491,
+      "agreement": 1.0,
+      "n_disagree": 0,
+      "accuracy": 0.9285,
+      "stored_accuracy": 0.9285,
+      "delta_accuracy": 0.0,
+      "f1": 0.9292,
+      "stored_f1": 0.9292,
+      "delta_f1": 0.0,
+      "max_abs_prob_diff": 8.697251807632256e-08,
+      "n_tokens_identical": true,
+      "checks": {
+        "agreement>=0.995": true,
+        "|d_accuracy|<=0.002": true,
+        "|d_f1|<=0.002": true,
+        "n_tokens_identical": true
+      },
+      "passed": true
+    }
+  ]
+}

@@ -26,7 +26,7 @@ from sklearn.metrics import (
     roc_curve,
 )
 
-from src.config import MODEL_COLORS, MODEL_DISPLAY_NAMES
+from src.config import LENGTH_BUCKETS, MODEL_COLORS, MODEL_DISPLAY_NAMES
 
 FIG_DPI = 150
 
@@ -59,7 +59,7 @@ def positive_scores(model: Any, X: Any) -> np.ndarray:
 
 # =========================================================================== Phase 2B helpers
 # Generic (model-agnostic) plotting / testing helpers; Phase 4 reuses them with BERT.
-BUCKET_EDGES: tuple[int, ...] = (128, 256, 512)
+BUCKET_EDGES: tuple[int, ...] = tuple(b[1] for b in LENGTH_BUCKETS[:-1])  # (128, 256, 512)
 METRIC_LABELS: dict[str, str] = {
     "accuracy": "Accuracy", "precision": "Precision", "recall": "Recall",
     "f1": "F1", "roc_auc": "ROC-AUC",

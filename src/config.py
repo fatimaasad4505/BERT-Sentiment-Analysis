@@ -51,6 +51,18 @@ MIN_FREE_VRAM_GB = 6.5
 
 CV_FOLDS = 5
 
+# Phase 4 (one-time test evaluation)
+TEST_RESULTS_DIR = RESULTS_DIR / "test"
+TEST_FIGURES_DIR = FIGURES_DIR / "test"
+TEST_DONE_MARKER = TEST_RESULTS_DIR / "TEST_EVAL_DONE.json"
+PHASE4_MODELS = ("nb", "lr", "svm", "distilbert", "bert")
+# (low, high, label) in BERT tokens incl. special tokens; upper edges inclusive. Same edges as Phase 2B.
+LENGTH_BUCKETS = ((0, 128, "≤128"), (129, 256, "129–256"), (257, 512, "257–512"), (513, None, ">512"))
+N_BOOTSTRAP = 1000
+INFER_BATCH_GPU = 64
+INFER_BATCH_CPU = 32
+CPU_TIMING_N = 1000
+
 CLASS_COLORS = {0: "#d62728", 1: "#2ca02c"}
 SPLIT_COLORS = {"train": "#1f77b4", "val": "#ff7f0e", "test": "#7f7f7f"}
 MODEL_COLORS = {
@@ -73,5 +85,6 @@ def ensure_dirs() -> None:
     """Create all runtime directories if missing."""
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
               EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR,
-              BERT_RESULTS_DIR, BERT_RUNS_DIR, BERT_MODELS_DIR, CHECKPOINTS_DIR):
+              BERT_RESULTS_DIR, BERT_RUNS_DIR, BERT_MODELS_DIR, CHECKPOINTS_DIR,
+              TEST_RESULTS_DIR, TEST_FIGURES_DIR):
         d.mkdir(parents=True, exist_ok=True)
