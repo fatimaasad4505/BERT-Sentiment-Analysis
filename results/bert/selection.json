@@ -1,0 +1,28 @@
+{
+  "rule": "Best BERT truncation strategy = highest validation F1 (rounded to 4 decimals); ties -> higher validation accuracy (4 decimals) -> strategy 'head'. Validation data only.",
+  "candidates": [
+    {
+      "run_id": "p3_bert_L256_head_lr2e-5_s42",
+      "strategy": "head",
+      "f1": 0.923,
+      "accuracy": 0.9225
+    },
+    {
+      "run_id": "p3_bert_L256_head_tail_lr2e-5_s42",
+      "strategy": "head_tail",
+      "f1": 0.9292,
+      "accuracy": 0.9285
+    }
+  ],
+  "best_bert": {
+    "run_id": "p3_bert_L256_head_tail_lr2e-5_s42",
+    "model_dir": "models/bert/p3_bert_L256_head_tail_lr2e-5_s42"
+  },
+  "distilbert": {
+    "run_id": "p3_distilbert_L256_head_tail_lr2e-5_s42",
+    "model_dir": "models/bert/p3_distilbert_L256_head_tail_lr2e-5_s42",
+    "done": true
+  },
+  "learning_curve_run": true,
+  "timestamp_utc": "2026-12-05T14:00:24+00:00"
+}

@@ -51,3 +51,17 @@ Run with `python -m src.baselines`; artefacts in `results/baselines/`. Test-set 
 | TF-IDF + Naive Bayes | alpha=0.3, ngram (1,2) | 0.8764 | 0.8774 | 8.2 | 233 |
 | TF-IDF + Logistic Regression | C=4, ngram (1,2) | 0.8936 | 0.8953 | 9.0 | 250 |
 | TF-IDF + Linear SVM | C=0.3, ngram (1,2) | 0.8948 | 0.8966 | 9.2 | 190 |
+
+### BERT (validation set)
+Fine-tuned with `python -m src.experiments run` (lr 2e-5, 2 epochs, max length 256, fp16, seed 42); the truncation strategy was chosen on validation F1 only. Artefacts in `results/bert/`. Test-set results come in Phase 4.
+
+| Model | Truncation | Train reviews | Val accuracy | Val F1 | Val ROC-AUC | Train time (min) |
+|---|---|---|---|---|---|---|
+| BERT-base | head (first 254 tokens) | 22,411 | 0.9225 | 0.9230 | 0.9741 | 5.6 |
+| **BERT-base** | **head + tail (64 + 190)** | 22,411 | **0.9285** | **0.9292** | **0.9789** | 6.1 |
+| DistilBERT | head + tail | 22,411 | 0.9189 | 0.9196 | 0.9716 | 3.4 |
+| BERT-base (learning curve) | head + tail | 1,000 | 0.8760 | 0.8764 | 0.9465 | 1.5 |
+| BERT-base (learning curve) | head + tail | 5,000 | 0.9161 | 0.9176 | 0.9673 | 2.2 |
+
+For reference, the best classical baseline (TF-IDF + Linear SVM) reaches 0.8948 accuracy / 0.8966 F1 on validation.
+

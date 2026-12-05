@@ -1,0 +1,28 @@
+{
+  "accuracy": 0.9161,
+  "precision": 0.903,
+  "recall": 0.9327,
+  "f1": 0.9176,
+  "roc_auc": 0.9673,
+  "confusion_matrix": [
+    [
+      1118,
+      125
+    ],
+    [
+      84,
+      1164
+    ]
+  ],
+  "n": 2491,
+  "best_step": 553,
+  "best_epoch": 1.766773162939297,
+  "stopped_early": false,
+  "train_time_s": 129.4,
+  "val_inference_ms_per_1k_gpu": 1973.6,
+  "peak_vram_gb": 3.01,
+  "n_train": 5000,
+  "n_val": 2491,
+  "pct_val_truncated": 40.43,
+  "model_size_mb": null
+}

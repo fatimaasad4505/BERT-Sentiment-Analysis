@@ -40,6 +40,11 @@ and follow Windows rules 8a–8d above. Python 3.12, torch `2.15.0+cu134`.
 | Fast tests | `.venv/Scripts/python.exe -m pytest -q -m "not slow"` | `.\.venv\Scripts\python.exe -m pytest -q -m "not slow"` |
 | Baselines smoke run | `.venv/Scripts/python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` | `.\.venv\Scripts\python.exe -m src.baselines --subset 2000 --cv 3 --out-root data/smoke --force` |
 | Baselines full run | `.venv/Scripts/python.exe -m src.baselines --force > data/logs/baselines_full.log 2>&1` | `.\.venv\Scripts\python.exe -m src.baselines --force *> data\logs\baselines_full.log` |
+| Phase 3 benchmark | `.venv/Scripts/python.exe -m src.train --benchmark` | `.\.venv\Scripts\python.exe -m src.train --benchmark` |
+| Phase 3 smoke | `.venv/Scripts/python.exe -m src.experiments run --smoke --out-root data/smoke` | `.\.venv\Scripts\python.exe -m src.experiments run --smoke --out-root data/smoke` |
+| Phase 3 full queue | `.venv/Scripts/python.exe -m src.experiments run > data/logs/phase3_run.log 2>&1` | `.\.venv\Scripts\python.exe -m src.experiments run *> data\logs\phase3_run.log` |
+| Phase 3 status | `.venv/Scripts/python.exe -m src.experiments status` | `.\.venv\Scripts\python.exe -m src.experiments status` |
+| One run | `.venv/Scripts/python.exe -m src.train --model bert --strategy head_tail [--n-train N] [--no-save-model] [--force]` | `.\.venv\Scripts\python.exe -m src.train --model bert --strategy head_tail` |
 | Lint | `.venv/Scripts/python.exe -m ruff check .` | `.\.venv\Scripts\python.exe -m ruff check .` |
 
 Human activation in PowerShell: `.\.venv\Scripts\Activate.ps1`
@@ -79,6 +84,27 @@ val_recall, val_f1, val_roc_auc, train_time_s, predict_ms_per_1k, model_size_mb,
 `run_id` convention: `p2_<model>` (`p2_nb`, `p2_lr`, `p2_svm`); Phase 3 will use `p3_<name>`. `git_commit` is the short HEAD
 hash, with `-dirty` appended when the tree had uncommitted changes at run time. Smoke runs never write to the log.
 
+## Phase 3 rules
+1. The test split must not be loaded, predicted on, or read anywhere in Phase 3 code. All Phase 3 code calls `load_splits(("train", "val"))`.
+2. Every choice (truncation strategy, best checkpoint) is made on validation F1 only, using the selection rule below.
+3. BERT input text is `text_clean`. Never lowercased by hand, never with stop words or punctuation removed.
+4. Seed 42 everywhere. Learning-curve subsets are drawn with `make_debug_subset(train, n, seed=42)`.
+5. Training runs only through `src/train.py` / `src/experiments.py` from the shell, never in a notebook. Never fall back to CPU training: if CUDA is unavailable, abort.
+6. Total GPU training time in this phase must stay under 2 hours.
+7. No new dependencies. If something seems to need a new package, stop and ask.
+8. No pushes: no `git push`, no Hugging Face login, no `push_to_hub`. Downloading the public `bert-base-uncased` and `distilbert-base-uncased` weights is allowed.
+9. Use the API of the INSTALLED transformers version (5.26.0: `processing_class`, `eval_strategy`, `train_sampling_strategy="group_by_length"` replaces `group_by_length`; tokenizers have no `build_inputs_with_special_tokens`, so `src/bert_data.py` builds `[CLS] ids [SEP]` itself).
+
+Phase 3 facts:
+- `run_id = p3_{model}_L{max_len}_{strategy}_lr{lr}_s{seed}` (+ `_n{n_train}` for learning-curve runs), e.g. `p3_bert_L256_head_lr2e-5_s42`.
+- 5 planned runs, in order: (1) bert head, (2) bert head_tail, (3) distilbert with the best strategy, (4) bert best strategy n_train=1000, (5) same n_train=5000. Runs 3-5 are blocked until runs 1-2 are done; runs 4-5 are not saved (`--no-save-model`).
+- Selection rule: highest validation F1 (4 decimals); ties -> higher accuracy -> `head`. Written to `results/bert/selection.json` (`best_bert` is the final BERT for Phase 4).
+- Truncation (max_len 256, token budget 254 + CLS/SEP): `head` = first 254 tokens; `head_tail` = first 64 + last 190 tokens.
+- Fine-tuning: lr 2e-5, 2 epochs, batch 16, fp16, 10% linear warmup, weight decay 0.01, eval + checkpoint every 1/4 epoch, early stopping patience 4, best checkpoint by val F1.
+- Run folder `results/bert/runs/<run_id>/`: `config.json`, `log_history.json`, `train_log.jsonl`, `val_predictions.parquet` (validation order), and `metrics_val.json` = completion marker (written last). Done runs are skipped, runs with a `checkpoint-*` folder in `data/checkpoints/<run_id>/` resume.
+- Models (gitignored): `models/bert/<run_id>/`. `results/bert/` and `results/experiments_log.csv` are committed. `results/bert/benchmark.json` holds the speed benchmark.
+- Pitfalls found: `USE_HUB_KERNELS=NO` is set in `src/config.py` (v5 otherwise downloads Hub kernels for DistilBERT and gets rate-limited); v5 also length-groups the eval sampler under `group_by_length`, so `src/train.py` uses a sequential-eval Trainer subclass (otherwise `predict()` is not in dataset order); a resumed run's `train_time_s` only covers the time after the resume.
+
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
@@ -89,3 +115,5 @@ Phase 1B done (2026-12-04) — EDA complete; key finding: 13.3% of train reviews
 Phase 2A done (2026-12-05) — best CV F1 (5-fold, train): NB 0.8807, LR 0.9014, SVM 0.9021; val acc: NB 0.8764, LR 0.8936, SVM 0.8948; best baseline: TF-IDF + Linear SVM (val F1 0.8966, ROC-AUC 0.9600). Next: Phase 2B analysis notebook.
 
 Phase 2 done (2026-12-05) — best baseline TF-IDF + Linear SVM: val acc 0.8948, F1 0.8966; BERT target to beat: F1 > 0.8966 on validation. Next: Phase 3 BERT fine-tuning.
+
+Phase 3A done (2026-12-05) — best BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM baseline F1 0.8966; total GPU train time 18.7 min. Next: Phase 3B analysis notebook.

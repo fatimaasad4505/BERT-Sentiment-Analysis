@@ -1,0 +1,41 @@
+{
+  "model_key": "bert",
+  "strategy": "head_tail",
+  "max_len": 256,
+  "lr": 2e-05,
+  "seed": 42,
+  "n_train": 1000,
+  "save_model": false,
+  "run_id": "p3_bert_L256_head_tail_lr2e-5_s42_n1000",
+  "schedule": {
+    "steps_per_epoch": 63,
+    "total_steps": 126,
+    "warmup_steps": 13,
+    "eval_steps": 16,
+    "logging_steps": 16
+  },
+  "hf_model_name": "bert-base-uncased",
+  "train_defaults": {
+    "lr": 2e-05,
+    "epochs": 2,
+    "per_device_train": 16,
+    "grad_accum": 1,
+    "per_device_eval": 64,
+    "warmup_fraction": 0.1,
+    "weight_decay": 0.01,
+    "evals_per_epoch": 4,
+    "early_stopping_patience": 4,
+    "max_logging_steps": 50,
+    "fp16": true
+  },
+  "versions": {
+    "torch": "2.15.0+cu134",
+    "transformers": "5.26.0",
+    "datasets": "5.2.0",
+    "accelerate": "1.16.0"
+  },
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "git_commit": "4cf5c33-dirty",
+  "smoke": false,
+  "timestamp_utc": "2026-12-05T13:58:04.179242+00:00"
+}

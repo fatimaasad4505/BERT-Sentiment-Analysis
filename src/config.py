@@ -4,12 +4,17 @@ import os
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+# transformers v5 downloads "hub kernels" (e.g. DistilBERT activation) from the Hub at train time;
+# that needs network/auth and gets rate-limited, so use the plain PyTorch implementations.
+os.environ.setdefault("USE_HUB_KERNELS", "NO")
 
 SEED = 42
 DATASET_NAME = "stanfordnlp/imdb"
 VAL_FRACTION = 0.10
 LABEL_NAMES = {0: "negative", 1: "positive"}
 BERT_MODEL_NAME = "bert-base-uncased"
+DISTILBERT_MODEL_NAME = "distilbert-base-uncased"
+HF_MODEL_NAMES = {"bert": BERT_MODEL_NAME, "distilbert": DISTILBERT_MODEL_NAME}
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -26,6 +31,23 @@ BASELINES_MODELS_DIR = MODELS_DIR / "baselines"
 CACHE_DIR = DATA_DIR / "cache"
 LOGS_DIR = DATA_DIR / "logs"
 EXPERIMENTS_LOG = RESULTS_DIR / "experiments_log.csv"
+
+# Phase 3 (BERT fine-tuning)
+BERT_RESULTS_DIR = RESULTS_DIR / "bert"
+BERT_RUNS_DIR = BERT_RESULTS_DIR / "runs"
+BERT_MODELS_DIR = MODELS_DIR / "bert"
+CHECKPOINTS_DIR = DATA_DIR / "checkpoints"
+PHASE3_LOG = LOGS_DIR / "phase3.log"
+MAX_LEN = 256
+TRUNCATION_STRATEGIES = ("head", "head_tail")
+TRAIN_DEFAULTS = {
+    "lr": 2e-5, "epochs": 2, "per_device_train": 16, "grad_accum": 1, "per_device_eval": 64,
+    "warmup_fraction": 0.10, "weight_decay": 0.01, "evals_per_epoch": 4,
+    "early_stopping_patience": 4, "max_logging_steps": 50, "fp16": True,
+}
+LEARNING_CURVE_SIZES = (1000, 5000)
+GPU_BUDGET_HOURS = 2.0
+MIN_FREE_VRAM_GB = 6.5
 
 CV_FOLDS = 5
 
@@ -50,5 +72,6 @@ MODEL_DISPLAY_NAMES = {
 def ensure_dirs() -> None:
     """Create all runtime directories if missing."""
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
-              EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR):
+              EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR,
+              BERT_RESULTS_DIR, BERT_RUNS_DIR, BERT_MODELS_DIR, CHECKPOINTS_DIR):
         d.mkdir(parents=True, exist_ok=True)
