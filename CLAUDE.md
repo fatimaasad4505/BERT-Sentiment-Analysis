@@ -117,3 +117,5 @@ Phase 2A done (2026-12-05) — best CV F1 (5-fold, train): NB 0.8807, LR 0.9014,
 Phase 2 done (2026-12-05) — best baseline TF-IDF + Linear SVM: val acc 0.8948, F1 0.8966; BERT target to beat: F1 > 0.8966 on validation. Next: Phase 3 BERT fine-tuning.
 
 Phase 3A done (2026-12-05) — best BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM baseline F1 0.8966; total GPU train time 18.7 min. Next: Phase 3B analysis notebook.
+
+Phase 3 done (2026-12-05) — final BERT `p3_bert_L256_head_tail_lr2e-5_s42`: val acc 0.9285, F1 0.9292; DistilBERT F1 0.9196; SVM F1 0.8966. Next: Phase 4 evaluation on the test set (once).

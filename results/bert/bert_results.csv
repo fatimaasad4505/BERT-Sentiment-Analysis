@@ -1,0 +1,6 @@
+run_id,model,strategy,n_train,val_accuracy,val_precision,val_recall,val_f1,val_roc_auc,best_epoch,train_time_s,val_inference_ms_per_1k_gpu,peak_vram_gb,model_size_mb
+p3_bert_L256_head_lr2e-5_s42,bert,head,22411,0.9225,0.919,0.9271,0.923,0.9741,2.0,336.6,1863.9,3.01,418.4
+p3_bert_L256_head_tail_lr2e-5_s42,bert,head_tail,22411,0.9285,0.9226,0.9359,0.9292,0.9789,2.0,363.5,2225.7,3.01,418.4
+p3_bert_L256_head_tail_lr2e-5_s42_n1000,bert,head_tail,1000,0.876,0.8747,0.8782,0.8764,0.9465,1.7777777777777777,90.2,1963.9,3.01,
+p3_bert_L256_head_tail_lr2e-5_s42_n5000,bert,head_tail,5000,0.9161,0.903,0.9327,0.9176,0.9673,1.766773162939297,129.4,1973.6,3.01,
+p3_distilbert_L256_head_tail_lr2e-5_s42,distilbert,head_tail,22411,0.9189,0.9138,0.9255,0.9196,0.9716,1.753747323340471,203.6,1114.8,1.664,256.1
