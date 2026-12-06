@@ -91,6 +91,18 @@ def test_explain_roundtrip(models):
     assert "".join(seg for seg, _ in out) == TEXT and "Stop words" in msg
 
 
+def test_score_to_label_thresholds():
+    f = da.score_to_label
+    assert [f(x) for x in (1.0, 0.5, 0.4999, 0.15, 0.1499, 0.0, -0.1499, -0.15, -0.4999, -0.5, -1.0, None)] == [
+        "strong +", "strong +", "+", "+", None, None, None, "−", "−", "strong −", "strong −", None]
+    assert set(da.HIGHLIGHT_COLOR_MAP) == {"strong +", "+", "−", "strong −"}
+
+
+def test_explain_labels(models):
+    out, _ = da.explain_handler(models, "BERT-base", "great film")
+    assert [lab for _, lab in out] == ["strong +", None, "strong +"]
+
+
 def test_compare_handler(models, monkeypatch):
     frame = pd.DataFrame({"Model": ["BERT-base", "X"], "Prediction": ["Positive", "Negative"]})
     monkeypatch.setattr(da, "compare_all", lambda ms, text: frame)

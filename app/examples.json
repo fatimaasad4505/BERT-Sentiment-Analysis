@@ -34,17 +34,17 @@
   {
     "id": "negation",
     "title": "Negation",
-    "text": "I did not love the acting.",
-    "expected_label": "negative",
+    "text": "The ending was not bad.",
+    "expected_label": "positive",
     "expect_correct": true,
     "note": "Negation: compare all models - the TF-IDF models struggle here.",
-    "source": "results/explain/robustness_predictions.csv:neg_2_flip",
+    "source": "results/explain/robustness_predictions.csv:neg_5_flip",
     "predictions_at_build": {
-      "bert": "negative",
+      "bert": "positive",
       "distilbert": "negative",
-      "svm": "positive",
+      "svm": "negative",
       "lr": "negative",
-      "nb": "positive"
+      "nb": "negative"
     }
   },
   {

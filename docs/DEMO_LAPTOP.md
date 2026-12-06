@@ -29,8 +29,8 @@ The browser opens at http://127.0.0.1:7860 after about 20-60 seconds (the models
 
 ## 4. A 2-minute demo script
 1. **Positive example** → keep BERT selected → *Predict*. Point at the confidence bars.
-2. *Explain words*: red words pushed towards positive, purple towards negative.
-3. **Negation example** → *Compare all models*: BERT and DistilBERT get it right, TF-IDF models struggle (the agreement sentence says who disagrees).
+2. *Explain words*: green words pushed towards Positive, red towards Negative; darker = stronger.
+3. **Negation example** → *Compare all models*: BERT gets it right, the other four models get it wrong (the agreement sentence says who disagrees).
 4. **Sarcasm example** (known failure) → *Predict*: BERT is confidently wrong. The words are positive, the meaning is negative.
 5. **Long review** → *Predict*: read the truncation note (BERT reads only part), then *Compare all models*.
 

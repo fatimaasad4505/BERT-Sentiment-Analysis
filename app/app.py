@@ -35,6 +35,7 @@ import gradio as gr
 
 from src.config import DEMO_ALL_KEYS, DEMO_DEFAULT_MODEL, MODEL_DISPLAY_NAMES
 from src.demo_app import (
+    HIGHLIGHT_COLOR_MAP,
     LEGEND_MD,
     about_markdown,
     compare_handler,
@@ -72,7 +73,9 @@ def build_ui(models: dict, examples: list[dict]) -> gr.Blocks:
             with gr.Column():
                 label = gr.Label(label="Prediction")
                 details = gr.Markdown()
-                highlights = gr.HighlightedText(label="Word influence")
+                highlights = gr.HighlightedText(
+                    label="Word influence", color_map=HIGHLIGHT_COLOR_MAP, show_legend=False
+                )
                 gr.Markdown(LEGEND_MD)
         table = gr.Dataframe(label="All models", interactive=False)
         agreement = gr.Markdown()

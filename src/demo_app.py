@@ -30,14 +30,12 @@ from src.explain import normalise_for_display, segment_text
 log = logging.getLogger("demo_app")
 
 WARMUP_TEXT = "A good film."
-# Colours gradio 6.33 uses for numeric HighlightedText scores: positive rgba(239,68,60) red, negative
-# rgba(128,90,213) purple (read from the installed frontend bundle).
-POSITIVE_COLOUR = "rgb(239,68,60)"
-NEGATIVE_COLOUR = "rgb(128,90,213)"
+# Categorical labels for the normalised word scores (shown through `gr.HighlightedText(color_map=...)`).
+HIGHLIGHT_COLOR_MAP = {"strong +": "#1a9850", "+": "#a6d96a", "−": "#fdae61", "strong −": "#d73027"}
 LEGEND_MD = (
-    f"**Word influence:** <span style='color:{POSITIVE_COLOUR}'><b>red</b> words</span> push the prediction "
-    f"towards *positive*, <span style='color:{NEGATIVE_COLOUR}'><b>purple</b> words</span> towards *negative*; "
-    "a stronger colour means a bigger effect. Uncoloured words made little difference."
+    "**Word influence:** <span style='background:#1a9850;color:white;padding:0 4px'>green</span> words push the "
+    "prediction towards *Positive*, <span style='background:#d73027;color:white;padding:0 4px'>red</span> words "
+    "towards *Negative*; darker = stronger. Words without colour made little difference."
 )
 SVM_NOTE = "A Linear SVM gives a distance from its decision boundary, not a probability."
 DISPLAY_TO_KEY = {MODEL_DISPLAY_NAMES[k]: k for k in DEMO_ALL_KEYS}
@@ -80,6 +78,21 @@ def resolve_hub_user(cli_value: str | None, app_dir: Path | str) -> str | None:
 
 
 # ----------------------------------------------------------------------------- handlers
+def score_to_label(score: float | None) -> str | None:
+    """Normalised word score (-1..1) -> category used by `HIGHLIGHT_COLOR_MAP`; None = no highlight."""
+    if score is None:
+        return None
+    if score >= 0.5:
+        return "strong +"
+    if score >= 0.15:
+        return "+"
+    if score > -0.15:
+        return None
+    if score > -0.5:
+        return "−"
+    return "strong −"
+
+
 def _get(models: dict[str, Any], display_name: str) -> Any:
     key = DISPLAY_TO_KEY.get(display_name)
     if key is None or key not in models:
@@ -130,7 +143,7 @@ def explain_handler(models: dict[str, Any], display_name: str, text: str) -> tup
         return [], msg
     t0 = time.perf_counter()
     try:
-        highlights = normalise_for_display(explain_any(m, text, limit))
+        highlights = [(seg, score_to_label(sc)) for seg, sc in normalise_for_display(explain_any(m, text, limit))]
     except ValueError as exc:
         raise gr.Error(str(exc)) from exc
     dt = time.perf_counter() - t0
@@ -225,6 +238,6 @@ def about_markdown(models: dict[str, Any]) -> str:
 
 
 __all__ = [
-    "DISPLAY_TO_KEY", "LEGEND_MD", "about_markdown", "compare_handler", "explain_handler", "header_markdown",
-    "load_models", "predict_handler", "resolve_hub_user",
+    "DISPLAY_TO_KEY", "HIGHLIGHT_COLOR_MAP", "LEGEND_MD", "about_markdown", "compare_handler", "explain_handler", "header_markdown",
+    "load_models", "predict_handler", "resolve_hub_user", "score_to_label",
 ]

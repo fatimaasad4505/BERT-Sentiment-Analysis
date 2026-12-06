@@ -23,7 +23,7 @@ BERT_RUN = "p3_bert_L256_head_tail_lr2e-5_s42"
 OUT = ROOT / "app" / "examples.json"
 
 
-def build_entries() -> list[dict]:
+def build_entries(models: dict) -> list[dict]:
     rob = pd.read_csv(EXPLAIN_RESULTS_DIR / "robustness_predictions.csv", encoding="utf-8")
     entries: list[dict] = []
 
@@ -41,11 +41,19 @@ def build_entries() -> list[dict]:
     })
 
     flips = rob[(rob["set"] == "negation") & rob["item_id"].str.endswith("_flip")].sort_values("pair_id")
-    right = flips[flips["pred_bert"] == flips["label"]]
-    both = right[right["pred_svm"] != right["label"]]
-    row = both.iloc[0] if len(both) else right.iloc[0]
+    others = [k for k in DEMO_ALL_KEYS if k != "bert"]
+    best = None  # (n_wrong_others, row); ties -> lowest pair_id (flips is sorted, so strict > keeps the first)
+    for _, r in flips.iterrows():
+        if predict_any(models["bert"], r["text"])["pred"] != int(r["label"]):
+            continue
+        n_wrong = sum(predict_any(models[k], r["text"])["pred"] != int(r["label"]) for k in others)
+        if best is None or n_wrong > best[0]:
+            best = (n_wrong, r)
+    if best is None:
+        raise SystemExit("BERT gets no flipped negation sentence right. Stop and ask.")
+    n_wrong, row = best
     note = "Negation: compare all models"
-    note += " - the TF-IDF models struggle here." if len(both) else "."
+    note += " - the TF-IDF models struggle here." if n_wrong else "."
     entries.append({
         "id": "negation", "title": "Negation", "text": row["text"],
         "expected_label": LABEL_NAMES[int(row["label"])], "expect_correct": True, "note": note,
@@ -85,8 +93,8 @@ def build_entries() -> list[dict]:
 
 
 def main() -> None:
-    entries = build_entries()
     models = {k: load_any(k) for k in DEMO_ALL_KEYS}
+    entries = build_entries(models)
     for e in entries:
         e["predictions_at_build"] = {k: predict_any(models[k], e["text"])["label"] for k in DEMO_ALL_KEYS}
         bert = e["predictions_at_build"]["bert"]
