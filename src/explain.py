@@ -336,3 +336,25 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def occlusion_with_scorer(
+    text: str, scorer: Any, max_words: int
+) -> list[tuple[str, float | None]]:
+    """Word-deletion occlusion for any model: `scorer(list_of_texts) -> array of scores` (higher = more positive).
+
+    Same segmentation and output format as `occlusion_highlights`, but variants are passed to `scorer`
+    unchanged (the scorer does its own cleaning). Score_i = score(base) - score(variant i).
+    Raises ValueError for 0 words or more than `max_words` words.
+    """
+    segments = segment_text(text)
+    word_idx = [i for i, (_, kind) in enumerate(segments) if kind == "word"]
+    if not word_idx:
+        raise ValueError("Cannot explain a text without words")
+    if len(word_idx) > max_words:
+        raise ValueError(f"Text has {len(word_idx)} words; at most {max_words} can be explained")
+    parts = [seg for seg, _ in segments]
+    variants = ["".join(parts[:i] + parts[i + 1 :]) for i in word_idx]
+    s = [float(x) for x in scorer([text, *variants])]
+    scores = {i: s[0] - v for i, v in zip(word_idx, s[1:], strict=True)}
+    return [(seg, scores.get(i)) for i, (seg, _) in enumerate(segments)]

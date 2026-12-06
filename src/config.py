@@ -86,6 +86,11 @@ DEMO_MODELS_DIR = MODELS_DIR / "demo"
 DEMO_RESULTS_DIR = RESULTS_DIR / "demo"
 DEMO_MODEL_KEYS = ("bert", "distilbert")
 DEMO_DEFAULT_MODEL = "bert"
+# Phase 5B: all five models behind one interface
+DEMO_TRANSFORMER_KEYS = ("bert", "distilbert")
+DEMO_BASELINE_KEYS = ("svm", "lr", "nb")
+DEMO_ALL_KEYS = DEMO_TRANSFORMER_KEYS + DEMO_BASELINE_KEYS
+BASELINE_EXPLAIN_MAX_WORDS = 300
 HF_REPO_NAMES = {
     "bert": "bert-base-uncased-imdb-sentiment",
     "distilbert": "distilbert-base-uncased-imdb-sentiment",

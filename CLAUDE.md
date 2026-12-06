@@ -144,6 +144,7 @@ Phase 4 commands: validation gate `.venv/Scripts/python.exe -m src.test_eval --c
 5. No `git push`, no Hugging Face login, no uploads (all in 5D).
 6. The demo import path (`src.demo_model`, `src.explain` and everything they import) must not import `datasets`, `sklearn`, `matplotlib`, `seaborn` or `jupytext`. (`src.data` therefore imports sklearn lazily; `src.data.CLASSICAL_STOP_WORDS` is a lazy module attribute backed by `_classical_stop_words()`.)
 7. Use the API of the installed library versions (torch 2.15.0, transformers 5.26.0, tokenizers 0.23.3, huggingface_hub 2.6.0).
+8. (Phase 5B exception to rule 6) scikit-learn, scipy and joblib may now be imported, but only by `src/demo_baselines.py`, `src/demo_registry.py` and modules that only they import. `src.demo_model` and `src.explain` must stay free of `sklearn`. `datasets`, `matplotlib`, `seaborn` and `jupytext` stay forbidden on the whole demo path.
 
 ## Phase 5A modules and files
 - `src/export_demo.py`: `export_demo_model(key, force)` copies `models/bert/<run_id>/` byte for byte (`shutil.copy2`) to `models/demo/<key>/`, except `training_args.bin` (training-only pickle, listed in `omitted_files`). `config.json` is rewritten only if `id2label`/`label2id` differ from `LABEL_NAMES` (they did not, so it is byte-identical). The weight sha256 must equal `TEST_EVAL_DONE.json` or the export is deleted. `verify_demo_export()` and `time_demo()` write `results/demo/export_check.json` and `results/demo/cpu_timing.json`.
@@ -153,6 +154,15 @@ Phase 4 commands: validation gate `.venv/Scripts/python.exe -m src.test_eval --c
 - `results/demo/` (committed): `export_check.json`, `cpu_timing.json`. `requirements-demo.txt`: CPU-only pins for the demo laptop (gradio added in 5C).
 - Config: `DEMO_MODELS_DIR`, `DEMO_RESULTS_DIR`, `DEMO_MODEL_KEYS`, `DEMO_DEFAULT_MODEL`, `HF_REPO_NAMES`, `HF_SPACE_NAME`, `EXPLAIN_CAP_CANDIDATES`, `EXPLAIN_TIME_LIMIT_S` (10 s), `DEMO_MAX_CHARS` (10,000).
 - Commands (Git Bash / PowerShell): `.venv/Scripts/python.exe -m src.export_demo export [--force]`, `... verify`, `... timing` (PowerShell: `.\.venv\Scripts\python.exe -m src.export_demo export`, etc.).
+
+## Phase 5B modules and files
+- `src/demo_baselines.py`: `DemoBaseline`, `load_demo_baseline(key, folder)` (raises `RuntimeError` if the installed sklearn differs from `info["sklearn_version"]`; local folders only), `baseline_scores` (`pred, prob_pos, score`; `prob_pos` is None for the SVM; score = clipped log-odds for lr/nb, `decision_function` margin for svm), `predict_one_baseline`, `explain_one_baseline` (occlusion in score units, up to 300 words). Baselines take raw text; `clean_classical` is applied inside.
+- `src/demo_registry.py`: one interface for all 5 models: `load_any`, `predict_any`, `explain_any`, `confidence_text`, `compare_all` (DataFrame, `DEMO_ALL_KEYS` order), `agreement_sentence`. Every `predict_any` result has the keys `key, display_name, kind, pred, label, prob_pos, score, score_kind, n_tokens, n_words, truncation_note, latency_ms`.
+- `src/explain.py`: new `occlusion_with_scorer(text, scorer, max_words)` (model-agnostic; `occlusion_highlights` unchanged).
+- `models/demo/{svm,lr,nb}/` (gitignored): `model.joblib` (byte copy of `models/baselines/<key>.joblib`, sha256 checked against `TEST_EVAL_DONE.json`) + `demo_config.json`. Every `demo_config.json` (transformers too) has `kind` ("transformer" / "classical") and `score_kind` ("log_odds" for bert, distilbert, lr, nb; "margin" for svm). The demo laptop must have the sklearn version in `requirements-demo.txt`.
+- `results/demo/baseline_export_check.json` (equivalence checks on validation), `results/demo/cpu_timing.json` (new `"baselines"` key).
+- Config: `DEMO_TRANSFORMER_KEYS`, `DEMO_BASELINE_KEYS`, `DEMO_ALL_KEYS`, `BASELINE_EXPLAIN_MAX_WORDS` (300).
+- Commands (Git Bash; PowerShell: `.\.venv\Scripts\python.exe -m ...`): `.venv/Scripts/python.exe -m src.export_demo export-baselines [--force]`, `... verify-baselines`, `... timing-baselines`.
 
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
@@ -176,3 +186,5 @@ Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT erro
 Phase 4 done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402; DistilBERT F1 0.9283; best baseline TF-IDF + Linear SVM F1 0.8914; negation pairs flipped correctly: BERT 7/8, SVM 2/8. Next: Phase 5 demo app.
 
 Phase 5A done (2026-12-06) — demo export verified (weights sha256 equal to TEST_EVAL_DONE.json; 200-review validation checks pass for both models); CPU latency (median, 222-token review) BERT 333 ms / DistilBERT 163 ms per review; explanation word limit (10 s) BERT 60 / DistilBERT 100. Next: Phase 5B classical baselines in the demo.
+
+Phase 5B done (2026-12-06) — all 5 models behind one interface; baseline exports identical to Phase 2 (predictions identical, max |Δscore| 0.0 on all 2,491 validation reviews); baseline CPU latency 0.5–1.1 ms per review (median), 300-word explanation 0.05 s. Next: Phase 5C Gradio app.

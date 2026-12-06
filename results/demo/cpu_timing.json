@@ -70,5 +70,68 @@
   "explain_max_words": {
     "bert": 60,
     "distilbert": 100
+  },
+  "baselines": {
+    "explain_base_review_id": "train_00570",
+    "explain_words": 300,
+    "explain_time_limit_s": 10.0,
+    "predict": {
+      "svm": {
+        "short_sentence": {
+          "median_ms": 0.49029999991034856,
+          "min_ms": 0.4270999997970648,
+          "max_ms": 0.7254000001921668
+        },
+        "n_tokens_closest_to_222": {
+          "median_ms": 0.6354500001179986,
+          "min_ms": 0.578000000132306,
+          "max_ms": 1.1460999994596932
+        },
+        "shortest_over_512_tokens": {
+          "median_ms": 0.78815000006216,
+          "min_ms": 0.7034000000203378,
+          "max_ms": 1.6768999994383194
+        }
+      },
+      "lr": {
+        "short_sentence": {
+          "median_ms": 0.4916500001854729,
+          "min_ms": 0.4687000000558328,
+          "max_ms": 0.5704000004698173
+        },
+        "n_tokens_closest_to_222": {
+          "median_ms": 0.6313499998213956,
+          "min_ms": 0.5962000004728907,
+          "max_ms": 0.9371000005558017
+        },
+        "shortest_over_512_tokens": {
+          "median_ms": 0.7871500001783716,
+          "min_ms": 0.735999999960768,
+          "max_ms": 1.0842000001503038
+        }
+      },
+      "nb": {
+        "short_sentence": {
+          "median_ms": 0.8470999996461615,
+          "min_ms": 0.7998000000952743,
+          "max_ms": 1.141299999289913
+        },
+        "n_tokens_closest_to_222": {
+          "median_ms": 0.9957000006579619,
+          "min_ms": 0.951099999838334,
+          "max_ms": 1.2355999997453182
+        },
+        "shortest_over_512_tokens": {
+          "median_ms": 1.1352500000612054,
+          "min_ms": 1.0867999999391031,
+          "max_ms": 1.3349000000744127
+        }
+      }
+    },
+    "explain_s": {
+      "svm": 0.05035279999992781,
+      "lr": 0.05104420000043319,
+      "nb": 0.05303139999978157
+    }
   }
 }

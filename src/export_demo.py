@@ -3,6 +3,9 @@
     python -m src.export_demo export [--force]
     python -m src.export_demo verify
     python -m src.export_demo timing
+    python -m src.export_demo export-baselines [--force]     (Phase 5B)
+    python -m src.export_demo verify-baselines
+    python -m src.export_demo timing-baselines
 
 Nothing here trains, touches `models/bert/` (read-only) or reads the test split (validation only).
 """
@@ -23,7 +26,12 @@ import numpy as np
 import pandas as pd
 
 from src.config import (
+    BASELINE_EXPLAIN_MAX_WORDS,
+    BASELINES_MODELS_DIR,
+    BASELINES_RESULTS_DIR,
     BERT_RUNS_DIR,
+    DEMO_ALL_KEYS,
+    DEMO_BASELINE_KEYS,
     DEMO_MODEL_KEYS,
     DEMO_MODELS_DIR,
     DEMO_RESULTS_DIR,
@@ -320,12 +328,206 @@ def time_demo() -> dict[str, Any]:
     return result
 
 
+# ======================================================================= Phase 5B: classical baselines
+PHASE5A_COMMIT = "b20d7b7"
+TOL_B_EXPORT_VS_ORIGINAL = 1e-9
+TOL_B_EXPORT_VS_STORED = 1e-6
+TOL_B_ONE_VS_BATCH = 1e-9
+BASELINE_SCORE_KIND = {"lr": "log_odds", "nb": "log_odds", "svm": "margin"}
+
+
+def _pipeline_summary(pipeline: Any) -> dict[str, Any]:
+    tf, clf = pipeline.named_steps["tfidf"], pipeline.named_steps["clf"]
+    clf_params = {k: getattr(clf, k) for k in ("C", "alpha") if hasattr(clf, k)}
+    return {
+        "steps": list(pipeline.named_steps),
+        "tfidf": {"ngram_range": list(tf.ngram_range), "max_features": tf.max_features,
+                  "sublinear_tf": bool(tf.sublinear_tf)},
+        "clf": {"class": type(clf).__name__, **{k: float(v) for k, v in clf_params.items()},
+                "classes": [int(c) for c in clf.classes_]},
+    }
+
+
+def export_baseline_model(key: str, force: bool = False) -> Path:
+    """Copy `models/baselines/<key>.joblib` byte for byte to `DEMO_MODELS_DIR/<key>/model.joblib` + demo_config.json."""
+    import joblib
+    import sklearn
+
+    out_dir = DEMO_MODELS_DIR / key
+    if out_dir.exists():
+        if not force:
+            raise FileExistsError(f"{out_dir} exists; pass force=True (--force) to replace it")
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    src_file = BASELINES_MODELS_DIR / f"{key}.joblib"
+    shutil.copy2(src_file, out_dir / "model.joblib")
+    sha = sha256_file(out_dir / "model.joblib")
+    fps = _read_json(TEST_DONE_MARKER)["model_fingerprints"][key]
+    expected = _find_fingerprint(fps, BASELINES_MODELS_DIR, src_file)
+    if expected is None or sha != expected:
+        shutil.rmtree(out_dir)
+        raise RuntimeError(f"sha256 mismatch for baseline {key!r}: {sha} != {expected}")
+    pipeline = joblib.load(out_dir / "model.joblib")
+    metrics = pd.read_csv(TEST_RESULTS_DIR / "test_metrics.csv", encoding="utf-8").set_index("model").loc[key]
+    eff = pd.read_csv(TEST_RESULTS_DIR / "efficiency.csv", encoding="utf-8").set_index("model").loc[key]
+    cfg = {
+        "model_key": key,
+        "display_name": MODEL_DISPLAY_NAMES[key],
+        "kind": "classical",
+        "input": "clean_classical(text)",
+        "pipeline": _pipeline_summary(pipeline),
+        "score_kind": BASELINE_SCORE_KIND[key],
+        "decision_rule": "the model's own predict",
+        "test": {c: float(metrics[c]) for c in TEST_METRIC_COLUMNS},
+        "val": {"accuracy": float(metrics["val_accuracy"]), "f1": float(metrics["val_f1"])},
+        "cpu_ms_per_1k_phase4": float(eff["cpu_ms_per_1k"]),
+        "model_size_mb": float(eff["model_size_mb"]),
+        "sklearn_version": sklearn.__version__,
+        "weights_sha256": {"model.joblib": sha},
+        "explain_max_words": BASELINE_EXPLAIN_MAX_WORDS,
+        "exported_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": _git_commit(),
+    }
+    _write_json(out_dir / "demo_config.json", cfg)
+    return out_dir
+
+
+def patch_transformer_configs() -> None:
+    """Add `kind`/`score_kind` and the 5A commit hash to the transformer demo configs (nothing else)."""
+    for key in DEMO_MODEL_KEYS:
+        path = DEMO_MODELS_DIR / key / "demo_config.json"
+        cfg = _read_json(path)
+        cfg["kind"] = "transformer"
+        cfg["score_kind"] = "log_odds"
+        cfg["git_commit"] = PHASE5A_COMMIT
+        _write_json(path, cfg)
+
+
+def _stack_val() -> pd.DataFrame:
+    from src.data import load_splits
+
+    return load_splits(("val",))["val"].sort_values("review_id").reset_index(drop=True)
+
+
+def verify_baseline_export() -> dict[str, Any]:
+    """Equivalence checks on validation (CPU). Writes results/demo/baseline_export_check.json."""
+    import sklearn
+
+    from src.data import make_debug_subset
+    from src.demo_baselines import baseline_scores, load_demo_baseline, predict_one_baseline
+    from src.demo_registry import RESULT_KEYS, compare_all, load_any
+    from src.inference import load_baseline, predict_baseline
+    from src.robustness import robustness_frame
+
+    val = _stack_val()
+    raw = list(val["text"])
+    stored = pd.read_parquet(BASELINES_RESULTS_DIR / "val_predictions.parquet")
+    sub = make_debug_subset(val, 200, seed=SEED)
+    rob = robustness_frame()
+    rob_saved = pd.read_csv(EXPLAIN_RESULTS_DIR / "robustness_predictions.csv", encoding="utf-8").set_index("item_id")
+    report: dict[str, Any] = {
+        "n_val_reviews": len(val), "sklearn_version": sklearn.__version__, "seed": SEED,
+        "tolerances": {"a_max_abs_dscore": TOL_B_EXPORT_VS_ORIGINAL, "b_max_abs_dscore": TOL_B_EXPORT_VS_STORED,
+                       "c_max_abs_dscore": TOL_B_ONE_VS_BATCH},
+        "models": {},
+    }
+    all_pass = True
+    for key in DEMO_BASELINE_KEYS:
+        db = load_demo_baseline(key, DEMO_MODELS_DIR / key)
+        pred_x, prob_x, score_x = baseline_scores(db, raw)
+        cmp_x = prob_x if prob_x is not None else score_x  # what Phase 2 called `score`
+        pred_o, score_o = predict_baseline(load_baseline(key), raw)
+        a = {"n_pred_differ": int((pred_x != pred_o).sum()), "max_abs_dscore": float(np.abs(cmp_x - score_o).max())}
+        a["pass"] = a["n_pred_differ"] == 0 and a["max_abs_dscore"] <= TOL_B_EXPORT_VS_ORIGINAL
+
+        mine = pd.DataFrame({"review_id": val["review_id"], "pred": pred_x, "cmp": cmp_x})
+        j = mine.merge(stored[["review_id", f"pred_{key}", f"score_{key}"]], on="review_id", validate="1:1")
+        if len(j) != len(val):
+            raise RuntimeError(f"{key}: only {len(j)} of {len(val)} validation reviews in val_predictions.parquet")
+        b = {"n_pred_differ": int((j["pred"] != j[f"pred_{key}"]).sum()),
+             "max_abs_dscore": float((j["cmp"] - j[f"score_{key}"]).abs().max())}
+        b["pass"] = b["n_pred_differ"] == 0 and b["max_abs_dscore"] <= TOL_B_EXPORT_VS_STORED
+
+        idx = val.reset_index().set_index("review_id").loc[sub["review_id"], "index"].to_numpy()
+        one = [predict_one_baseline(db, t) for t in sub["text"]]
+        c = {"n_pred_differ": int((np.array([r["pred"] for r in one]) != pred_x[idx]).sum()),
+             "max_abs_dscore": float(np.abs(np.array([r["score"] for r in one]) - score_x[idx]).max()),
+             "keys_match_contract": all(set(r) <= set(RESULT_KEYS) for r in one)}
+        c["pass"] = c["n_pred_differ"] == 0 and c["max_abs_dscore"] <= TOL_B_ONE_VS_BATCH and c["keys_match_contract"]
+
+        entry = {"a_export_vs_original": a, "b_export_vs_stored_phase2": b, "c_predict_one_vs_batch": c}
+        all_pass &= a["pass"] and b["pass"] and c["pass"]
+        if key == "svm":
+            pr, _, _ = baseline_scores(db, list(rob["text"]))
+            saved = rob_saved.loc[rob["item_id"], "pred_svm"].to_numpy()
+            d = {"n_sentences": len(rob), "n_pred_differ": int((pr != saved).sum())}
+            d["pass"] = d["n_pred_differ"] == 0
+            entry["d_robustness_vs_phase4"] = d
+            all_pass &= d["pass"]
+        report["models"][key] = entry
+
+    models = {k: load_any(k) for k in DEMO_ALL_KEYS}
+    df = compare_all(models, "The movie was good.")
+    nan_cols = [c for c in df.columns if df[c].isna().any()]
+    e = {"n_rows": len(df), "models_in_order": list(df["Model"]), "missing_columns": nan_cols,
+         "svm_confidence": str(df.loc[df["Model"] == MODEL_DISPLAY_NAMES["svm"], "Confidence"].iloc[0])}
+    e["pass"] = (len(df) == 5 and list(df["Model"]) == [MODEL_DISPLAY_NAMES[k] for k in DEMO_ALL_KEYS]
+                 and not nan_cols)
+    report["e_compare_all"] = e
+    all_pass &= e["pass"]
+    report["all_pass"] = bool(all_pass)
+    DEMO_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    _write_json(DEMO_RESULTS_DIR / "baseline_export_check.json", report)
+    return report
+
+
+def time_baselines() -> dict[str, Any]:
+    """CPU timings of predict_one_baseline (3 inputs) and one 300-word explanation per baseline."""
+    from src.demo_baselines import explain_one_baseline, load_demo_baseline, predict_one_baseline
+    from src.explain import segment_text
+
+    timing_path = DEMO_RESULTS_DIR / "cpu_timing.json"
+    timing = _read_json(timing_path)
+    val = _stack_val().set_index("review_id", drop=False)
+    spec = timing["predict"]["bert"]  # same inputs as 5A: review ids stored there
+    inputs = {name: ("The movie was good." if v["review_id"] is None else val.loc[v["review_id"], "text_clean"])
+              for name, v in spec.items()}
+    n_words = val["text_clean"].map(lambda t: sum(k == "word" for _, k in segment_text(t)))
+    cand = n_words[n_words >= BASELINE_EXPLAIN_MAX_WORDS]
+    base_id = cand.idxmin()  # first minimum = lowest review_id (sorted)
+    base_text = _first_n_words(val.loc[base_id, "text_clean"], BASELINE_EXPLAIN_MAX_WORDS)
+    out: dict[str, Any] = {"explain_base_review_id": base_id, "explain_words": BASELINE_EXPLAIN_MAX_WORDS,
+                           "explain_time_limit_s": EXPLAIN_TIME_LIMIT_S, "predict": {}, "explain_s": {}}
+    for key in DEMO_BASELINE_KEYS:
+        db = load_demo_baseline(key, DEMO_MODELS_DIR / key)
+        out["predict"][key] = {}
+        for name, text in inputs.items():
+            for _ in range(2):
+                predict_one_baseline(db, text)
+            lat = [predict_one_baseline(db, text)["latency_ms"] for _ in range(20)]
+            out["predict"][key][name] = {"median_ms": statistics.median(lat), "min_ms": min(lat), "max_ms": max(lat)}
+        t0 = time.perf_counter()
+        explain_one_baseline(db, base_text, BASELINE_EXPLAIN_MAX_WORDS)
+        out["explain_s"][key] = time.perf_counter() - t0
+        print(f"[{key}] explain N={BASELINE_EXPLAIN_MAX_WORDS}: {out['explain_s'][key]:.2f} s", flush=True)
+    timing["baselines"] = out
+    _write_json(timing_path, timing)
+    slow = [k for k, v in out["explain_s"].items() if v > EXPLAIN_TIME_LIMIT_S]
+    if slow:
+        raise RuntimeError(f"Explanation of {BASELINE_EXPLAIN_MAX_WORDS} words exceeds {EXPLAIN_TIME_LIMIT_S}s for {slow}: stop and ask")
+    return out
+
+
 # ======================================================================= CLI
 def main() -> None:
     parser = argparse.ArgumentParser(description="Phase 5A demo export, verification and CPU timing")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_exp = sub.add_parser("export", help="copy the final models to models/demo/")
     p_exp.add_argument("--force", action="store_true")
+    p_bexp = sub.add_parser("export-baselines", help="copy NB/LR/SVM to models/demo/ (Phase 5B)")
+    p_bexp.add_argument("--force", action="store_true")
+    sub.add_parser("verify-baselines", help="baseline equivalence checks on validation")
+    sub.add_parser("timing-baselines", help="baseline CPU latency and 300-word explanation time")
     sub.add_parser("verify", help="equivalence checks on 200 validation reviews")
     sub.add_parser("timing", help="CPU latency and explanation word limits")
     args = parser.parse_args()
@@ -333,6 +535,18 @@ def main() -> None:
     if args.cmd == "export":
         for key in DEMO_MODEL_KEYS:
             print(f"exported {key} -> {export_demo_model(key, force=args.force)}")
+    elif args.cmd == "export-baselines":
+        for key in DEMO_BASELINE_KEYS:
+            print(f"exported {key} -> {export_baseline_model(key, force=args.force)}")
+        patch_transformer_configs()
+        print("transformer demo configs: added kind/score_kind, git_commit -> " + PHASE5A_COMMIT)
+    elif args.cmd == "verify-baselines":
+        rep = verify_baseline_export()
+        print(json.dumps(rep, indent=2))
+        if not rep["all_pass"]:
+            raise SystemExit("verification FAILED: stop and ask")
+    elif args.cmd == "timing-baselines":
+        print(json.dumps(time_baselines(), indent=2))
     elif args.cmd == "verify":
         rep = verify_demo_export()
         print(json.dumps(rep, indent=2))

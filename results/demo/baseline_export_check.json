@@ -1,0 +1,85 @@
+{
+  "n_val_reviews": 2491,
+  "sklearn_version": "1.9.1",
+  "seed": 42,
+  "tolerances": {
+    "a_max_abs_dscore": 1e-09,
+    "b_max_abs_dscore": 1e-06,
+    "c_max_abs_dscore": 1e-09
+  },
+  "models": {
+    "svm": {
+      "a_export_vs_original": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "b_export_vs_stored_phase2": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "c_predict_one_vs_batch": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "keys_match_contract": true,
+        "pass": true
+      },
+      "d_robustness_vs_phase4": {
+        "n_sentences": 28,
+        "n_pred_differ": 0,
+        "pass": true
+      }
+    },
+    "lr": {
+      "a_export_vs_original": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "b_export_vs_stored_phase2": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "c_predict_one_vs_batch": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "keys_match_contract": true,
+        "pass": true
+      }
+    },
+    "nb": {
+      "a_export_vs_original": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "b_export_vs_stored_phase2": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "pass": true
+      },
+      "c_predict_one_vs_batch": {
+        "n_pred_differ": 0,
+        "max_abs_dscore": 0.0,
+        "keys_match_contract": true,
+        "pass": true
+      }
+    }
+  },
+  "e_compare_all": {
+    "n_rows": 5,
+    "models_in_order": [
+      "BERT-base",
+      "DistilBERT",
+      "TF-IDF + Linear SVM",
+      "TF-IDF + Logistic Regression",
+      "TF-IDF + Naive Bayes"
+    ],
+    "missing_columns": [],
+    "svm_confidence": "margin = +0.88 (no probability)",
+    "pass": true
+  },
+  "all_pass": true
+}
