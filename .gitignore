@@ -7,3 +7,4 @@ wandb/
 .pytest_cache/
 .ruff_cache/
 *.pyc
+.venv-demo/

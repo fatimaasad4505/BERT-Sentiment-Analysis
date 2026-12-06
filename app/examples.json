@@ -1,0 +1,98 @@
+[
+  {
+    "id": "positive",
+    "title": "Positive review",
+    "text": "An absolute joy from start to finish. The cast is wonderful and the script is sharp and funny.",
+    "expected_label": "positive",
+    "expect_correct": true,
+    "note": "A clear positive review: every model should agree.",
+    "source": "hand-written",
+    "predictions_at_build": {
+      "bert": "positive",
+      "distilbert": "positive",
+      "svm": "positive",
+      "lr": "positive",
+      "nb": "positive"
+    }
+  },
+  {
+    "id": "negative",
+    "title": "Negative review",
+    "text": "A dull, lifeless film. The acting is wooden and I nearly walked out halfway through.",
+    "expected_label": "negative",
+    "expect_correct": true,
+    "note": "A clear negative review: every model should agree.",
+    "source": "hand-written",
+    "predictions_at_build": {
+      "bert": "negative",
+      "distilbert": "negative",
+      "svm": "negative",
+      "lr": "negative",
+      "nb": "negative"
+    }
+  },
+  {
+    "id": "negation",
+    "title": "Negation",
+    "text": "I did not love the acting.",
+    "expected_label": "negative",
+    "expect_correct": true,
+    "note": "Negation: compare all models - the TF-IDF models struggle here.",
+    "source": "results/explain/robustness_predictions.csv:neg_2_flip",
+    "predictions_at_build": {
+      "bert": "negative",
+      "distilbert": "negative",
+      "svm": "positive",
+      "lr": "negative",
+      "nb": "positive"
+    }
+  },
+  {
+    "id": "sarcasm_failure",
+    "title": "Sarcasm (known failure)",
+    "text": "Oh great, another two hours of my life I will never get back. Truly a masterpiece.",
+    "expected_label": "negative",
+    "expect_correct": false,
+    "note": "Known failure: sarcasm. The words are positive, the meaning is negative.",
+    "source": "results/explain/robustness_predictions.csv:sarcasm_1",
+    "predictions_at_build": {
+      "bert": "positive",
+      "distilbert": "positive",
+      "svm": "positive",
+      "lr": "positive",
+      "nb": "negative"
+    }
+  },
+  {
+    "id": "out_of_domain",
+    "title": "Out of domain (restaurant)",
+    "text": "The pasta was perfectly cooked and the staff were friendly. We will be back.",
+    "expected_label": "positive",
+    "expect_correct": true,
+    "note": "Models were trained on movie reviews only; this is a restaurant review.",
+    "source": "results/explain/robustness_predictions.csv:ood_restaurant_1",
+    "predictions_at_build": {
+      "bert": "positive",
+      "distilbert": "positive",
+      "svm": "positive",
+      "lr": "positive",
+      "nb": "negative"
+    }
+  },
+  {
+    "id": "long_review",
+    "title": "Long review",
+    "text": "Oh it really really is. I've seen films that I disliked more, due to whatever reason, but never have I seen a film that just fails in every single aspect of film making. It even fails to fail at film making, in a Way the Hercules in New York could be said to do. It's not the film I like the least, but it is the very worst film I've ever seen.<br /><br />The acting is the first thing that strikes you. I've never seen a worse acted film outside of pornography. In fact I've plenty of pornographic films that are acted a damn site better than this. It really is awful.<br /><br />Technically, it's terrible. The camera-work is amateurish. The editing is nonsensical. I presume they couldn't afford proper sound equipment, and this meant that every scene in a car (and there's a lot of them) has them driving at about three miles per hour and every scene set outside by the same patch of woods (and there's a lot of them too) is actually dubbed from a studio, again lending more to the bad porn vibe.<br /><br />The plot is nonsensical, as many have pointed out. I'll defend vampires walking in daylight by the fact that despite it being popularized by Nosferatu, this was never originally an intrinsic part of the vampire mythos.<br /><br />Speaking of vampire mythos, the writer had evidently read Carmilla, or at very least seen The Vampire Lovers. I'm not sure how I feel about this, swaying from impressed that a movie this dire has at least some aspirations to a Gothic novel I'm very fond of; or annoyed by its at best sledgehammer references and at worst total desecration of source material. At very least 'the General' is an insult to Peter Cushing though.<br /><br />It gets two stars however, merely because I can't bring myself to vote one star for a film that has, or at least purports to have, both vampires and zombies in it. Incidentally I watched Lifeforce (another film that tenuously has vampires and zombies in it) on the same day as this, and despite being a rather flawed film itself, really comes out a masterpiece compared to this.<br /><br />So in the end, this is not a film so bad it's good, or so bad it's in any way enjoyable, even drunk. It's just a mess, and worth no-one's time watching.",
+    "expected_label": "negative",
+    "expect_correct": true,
+    "note": "Long review: BERT reads only part of it, while the TF-IDF models read all of it.",
+    "source": "validation:train_04169 (513 tokens)",
+    "predictions_at_build": {
+      "bert": "negative",
+      "distilbert": "negative",
+      "svm": "negative",
+      "lr": "negative",
+      "nb": "negative"
+    }
+  }
+]

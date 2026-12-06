@@ -52,6 +52,13 @@ Run with `python -m src.baselines`; artefacts in `results/baselines/`. Test-set 
 | TF-IDF + Logistic Regression | C=4, ngram (1,2) | 0.8936 | 0.8953 | 9.0 | 250 |
 | TF-IDF + Linear SVM | C=0.3, ngram (1,2) | 0.8948 | 0.8966 | 9.2 | 190 |
 
+## Run the demo (Windows, CPU)
+A local Gradio app compares BERT, DistilBERT and the three TF-IDF models on any review, with word highlights.
+1. Copy the 5 exported model folders into `models\demo\` (they are not in git).
+2. `.\scripts\setup_demo.ps1` creates `.venv-demo`, installs the pinned CPU packages and runs `scripts/check_demo.py`.
+3. `.\scriptsun_demo.ps1` starts the app offline at http://127.0.0.1:7860.
+Step-by-step guide, demo script and checklist: [docs/DEMO_LAPTOP.md](docs/DEMO_LAPTOP.md).
+
 ## Phase 4 — Test results
 The 25,000 test reviews were scored once with frozen models (`python -m src.test_eval`; protocol in `results/test/protocol.md`; nothing was changed after seeing results). Transformers: `prob_pos >= 0.5`; intervals are paired percentile bootstraps (1,000 resamples). Train time is on CPU for the baselines and on the RTX 3070 (fp16) for the transformers; GPU ms/1k is a full fp16 pass incl. tokenisation, CPU ms/1k uses a 1,000-review subset, fp32, 12 threads.
 

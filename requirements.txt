@@ -18,3 +18,5 @@ ipykernel==7.4.0
 nbconvert==7.17.2
 pytest==9.2.0
 ruff==0.17.6
+gradio==6.33.0
+gradio_client==2.7.2

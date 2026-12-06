@@ -164,6 +164,14 @@ Phase 4 commands: validation gate `.venv/Scripts/python.exe -m src.test_eval --c
 - Config: `DEMO_TRANSFORMER_KEYS`, `DEMO_BASELINE_KEYS`, `DEMO_ALL_KEYS`, `BASELINE_EXPLAIN_MAX_WORDS` (300).
 - Commands (Git Bash; PowerShell: `.\.venv\Scripts\python.exe -m ...`): `.venv/Scripts/python.exe -m src.export_demo export-baselines [--force]`, `... verify-baselines`, `... timing-baselines`.
 
+## Phase 5C modules and files
+- `src/demo_app.py`: pure handlers (`load_models`, `resolve_hub_user`, `predict_handler`, `explain_handler`, `compare_handler`, `about_markdown`, `header_markdown`, `LEGEND_MD`). Imports gradio (for `gr.Error`); all model access via `src.demo_registry`. `load_models` skips missing non-BERT models with a warning, raises if BERT is missing.
+- `app/app.py`: Gradio Blocks UI (gradio 6.33.0, `requirements*.txt` pin `gradio` and `gradio_client`). Same file is the Space entry point (finds the folder that contains `src/`; `examples.json` next to it). CLI `--host --port --models --hub-user --open`; models load in `main()` only, CPU fp32; env `SPACE_ID` set -> `launch()` without host/port; never `share=True`. API names `/predict`, `/explain` (concurrency 1), `/compare`. Highlight colours: positive red, negative purple (read from the gradio frontend bundle).
+- `app/examples.json` (committed), built by `scripts/build_examples.py`: 6 examples (positive, negative, negation, sarcasm_failure, out_of_domain, long_review) with `predictions_at_build` for all 5 models. Uses validation and hand-written data only.
+- `scripts/check_demo.py` (offline; sha256, sklearn version, 6x5 predictions must equal `predictions_at_build`, timings; exit 1 on FAIL), `scripts/setup_demo.ps1 [-SkipInstall]`, `scripts/run_demo.ps1 [-Port]`, `docs/DEMO_LAPTOP.md`.
+- `.venv-demo/` (gitignored): CPU-only venv built from `requirements-demo.txt` (`torch 2.15.0+cpu`). `tests/test_app.py` includes a slow live test (port 7861; set `DEMO_TEST_PYTHON` to run the app with another interpreter).
+- Commands (Git Bash; PowerShell: `.\.venv\Scripts\python.exe ...`): app `.venv/Scripts/python.exe app/app.py [--port 7861]`; examples `.venv/Scripts/python.exe scripts/build_examples.py`; check `.venv-demo/Scripts/python.exe scripts/check_demo.py` (PowerShell: `.\.venv-demo\Scripts\python.exe scripts\check_demo.py`); laptop `.\scripts\setup_demo.ps1`, `.\scriptsun_demo.ps1`.
+
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
@@ -188,3 +196,5 @@ Phase 4 done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402; DistilBERT F1 0
 Phase 5A done (2026-12-06) — demo export verified (weights sha256 equal to TEST_EVAL_DONE.json; 200-review validation checks pass for both models); CPU latency (median, 222-token review) BERT 333 ms / DistilBERT 163 ms per review; explanation word limit (10 s) BERT 60 / DistilBERT 100. Next: Phase 5B classical baselines in the demo.
 
 Phase 5B done (2026-12-06) — all 5 models behind one interface; baseline exports identical to Phase 2 (predictions identical, max |Δscore| 0.0 on all 2,491 validation reviews); baseline CPU latency 0.5–1.1 ms per review (median), 300-word explanation 0.05 s. Next: Phase 5C Gradio app.
+
+Phase 5C done (2026-12-06) — Gradio app with 5 models + compare-all runs offline on CPU from a fresh venv; check_demo all PASS. Next: Phase 5D publish (needs Bilal).
