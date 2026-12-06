@@ -136,6 +136,24 @@ Do not use `Trainer` for inference (a length-grouped sampler shuffles `predict()
 
 Phase 4 commands: validation gate `.venv/Scripts/python.exe -m src.test_eval --check-val` (PowerShell: `.\.venv\Scripts\python.exe -m src.test_eval --check-val`); the one test run `.venv/Scripts/python.exe -m src.test_eval > data/logs/phase4_test_eval_run.log 2>&1` (PowerShell: `.\.venv\Scripts\python.exe -m src.test_eval *> data\logs\phase4_test_eval_run.log`). It is already done; do not rerun.
 
+## Phase 5 rules
+1. No training. All demo code must run on CPU in fp32 on a machine without CUDA.
+2. The test split is not loaded or read anywhere in Phase 5. Checks use validation only.
+3. Never modify anything under `models/bert/` or `models/baselines/`, or any Phase 1-4 result file. Do not change the behaviour of existing public functions (in particular `occlusion_attributions`, `predict_transformer`, `load_transformer`). Add new functions instead. All existing tests must pass unchanged.
+4. The only new dependency allowed in Phase 5 is `gradio`, installed in Session 5C.
+5. No `git push`, no Hugging Face login, no uploads (all in 5D).
+6. The demo import path (`src.demo_model`, `src.explain` and everything they import) must not import `datasets`, `sklearn`, `matplotlib`, `seaborn` or `jupytext`. (`src.data` therefore imports sklearn lazily; `src.data.CLASSICAL_STOP_WORDS` is a lazy module attribute backed by `_classical_stop_words()`.)
+7. Use the API of the installed library versions (torch 2.15.0, transformers 5.26.0, tokenizers 0.23.3, huggingface_hub 2.6.0).
+
+## Phase 5A modules and files
+- `src/export_demo.py`: `export_demo_model(key, force)` copies `models/bert/<run_id>/` byte for byte (`shutil.copy2`) to `models/demo/<key>/`, except `training_args.bin` (training-only pickle, listed in `omitted_files`). `config.json` is rewritten only if `id2label`/`label2id` differ from `LABEL_NAMES` (they did not, so it is byte-identical). The weight sha256 must equal `TEST_EVAL_DONE.json` or the export is deleted. `verify_demo_export()` and `time_demo()` write `results/demo/export_check.json` and `results/demo/cpu_timing.json`.
+- `src/demo_model.py`: `DemoModel`, `resolve_model_source`, `load_demo_model`, `validate_text`, `truncation_note`, `predict_one`, `explain_one` (CPU fp32, batch size 1; `clean_light` is applied inside `predict_one`).
+- `src/explain.py` (new): `segment_text`, `occlusion_highlights` (log-odds occlusion on the user's original text, `clip` to [1e-6, 1-1e-6]; positive = towards positive), `normalise_for_display`. `occlusion_attributions` is unchanged.
+- `models/demo/<key>/` (gitignored): model, tokenizer and `demo_config.json` (run_id, max_len, strategy, label names, test/val metrics from Phase 4, weight sha256, `explain_max_words` set by the timing step).
+- `results/demo/` (committed): `export_check.json`, `cpu_timing.json`. `requirements-demo.txt`: CPU-only pins for the demo laptop (gradio added in 5C).
+- Config: `DEMO_MODELS_DIR`, `DEMO_RESULTS_DIR`, `DEMO_MODEL_KEYS`, `DEMO_DEFAULT_MODEL`, `HF_REPO_NAMES`, `HF_SPACE_NAME`, `EXPLAIN_CAP_CANDIDATES`, `EXPLAIN_TIME_LIMIT_S` (10 s), `DEMO_MAX_CHARS` (10,000).
+- Commands (Git Bash / PowerShell): `.venv/Scripts/python.exe -m src.export_demo export [--force]`, `... verify`, `... timing` (PowerShell: `.\.venv\Scripts\python.exe -m src.export_demo export`, etc.).
+
 ## Status
 Phase 1A done (2026-12-04) — splits built: train 22,411 (11,188 neg / 11,223 pos), val 2,491 (1,243 / 1,248),
 test 25,000 (12,500 / 12,500). Dedupe: 98 train duplicate rows dropped, 0 conflicting-label groups, 201 duplicate rows
@@ -156,3 +174,5 @@ Phase 4A done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402 [0.9372, 0.9432
 Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT error causes: mixed_sentiment 17, sarcasm_irony 6, comparison_to_other_works 5 (of 40 tagged errors; label_noise 4, verdict_truncated 3). Next: Phase 4C explainability and robustness.
 
 Phase 4 done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402; DistilBERT F1 0.9283; best baseline TF-IDF + Linear SVM F1 0.8914; negation pairs flipped correctly: BERT 7/8, SVM 2/8. Next: Phase 5 demo app.
+
+Phase 5A done (2026-12-06) — demo export verified (weights sha256 equal to TEST_EVAL_DONE.json; 200-review validation checks pass for both models); CPU latency (median, 222-token review) BERT 333 ms / DistilBERT 163 ms per review; explanation word limit (10 s) BERT 60 / DistilBERT 100. Next: Phase 5B classical baselines in the demo.

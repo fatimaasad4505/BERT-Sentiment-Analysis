@@ -1,0 +1,65 @@
+{
+  "n_val_reviews": 200,
+  "device": "cpu",
+  "dtype": "float32",
+  "seed": 42,
+  "models": {
+    "bert": {
+      "run_id": "p3_bert_L256_head_tail_lr2e-5_s42",
+      "a_export_vs_original": {
+        "n_pred_differ": 0,
+        "max_abs_dprob": 0.0,
+        "pass": true
+      },
+      "b_export_vs_stored_phase3": {
+        "n_pred_differ": 0,
+        "median_abs_dprob": 2.5367808216235355e-06,
+        "max_abs_dprob": 0.0020748239287685655,
+        "pass": true
+      },
+      "c_predict_one_vs_batch": {
+        "n_pred_differ": 0,
+        "max_abs_dprob": 2.0563602447509766e-06,
+        "pass": true
+      },
+      "d_robustness_vs_phase4": {
+        "n_sentences": 28,
+        "n_pred_differ": 0,
+        "max_abs_dprob_info": 0.0005254447460174561,
+        "pass": true
+      }
+    },
+    "distilbert": {
+      "run_id": "p3_distilbert_L256_head_tail_lr2e-5_s42",
+      "a_export_vs_original": {
+        "n_pred_differ": 0,
+        "max_abs_dprob": 0.0,
+        "pass": true
+      },
+      "b_export_vs_stored_phase3": {
+        "n_pred_differ": 0,
+        "median_abs_dprob": 3.638014949348869e-06,
+        "max_abs_dprob": 0.0028858642932880763,
+        "pass": true
+      },
+      "c_predict_one_vs_batch": {
+        "n_pred_differ": 0,
+        "max_abs_dprob": 1.7285346984863281e-06,
+        "pass": true
+      },
+      "d_robustness_vs_phase4": {
+        "n_sentences": 28,
+        "n_pred_differ": 0,
+        "max_abs_dprob_info": 0.0006984174251556396,
+        "pass": true
+      }
+    }
+  },
+  "tolerances": {
+    "export_vs_original_max_abs_dprob": 1e-06,
+    "stored_max_differing_predictions": 1,
+    "stored_median_abs_dprob": 0.001,
+    "predict_one_vs_batch_max_abs_dprob": 0.0001
+  },
+  "all_pass": true
+}

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
-from datasets import Dataset, DatasetDict
 
 from src.config import HF_MODEL_NAMES, TRUNCATION_STRATEGIES
+
+if TYPE_CHECKING:
+    from datasets import Dataset, DatasetDict
 
 _CHUNK = 1000
 
@@ -79,6 +81,8 @@ def load_pretrained(cls: Any, name: str, **kwargs: Any) -> Any:
 
 
 def _to_dataset(df: pd.DataFrame) -> Dataset:
+    from datasets import Dataset
+
     d = df[["review_id", "text_clean", "label"]].rename(columns={"label": "labels"})
     return Dataset.from_pandas(d.reset_index(drop=True), preserve_index=False)
 
@@ -91,6 +95,7 @@ def build_datasets(
     val_df: pd.DataFrame,
 ) -> tuple[DatasetDict, Any]:
     """Tokenise train/val `text_clean` for `model_key`. Returns (DatasetDict, tokenizer)."""
+    from datasets import DatasetDict
     from transformers import AutoTokenizer
 
     tokenizer = load_pretrained(AutoTokenizer, HF_MODEL_NAMES[model_key], use_fast=True)

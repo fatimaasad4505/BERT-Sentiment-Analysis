@@ -1,0 +1,74 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700 (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)",
+  "torch_threads": 12,
+  "torch_version": "2.15.0+cu134",
+  "explain_time_limit_s": 10.0,
+  "explain_base_review_id": "train_01737",
+  "explain_base_review_words": 150,
+  "predict": {
+    "bert": {
+      "short_sentence": {
+        "review_id": null,
+        "n_tokens": 7,
+        "median_ms": 34.30269999989832,
+        "min_ms": 33.35160000005999,
+        "max_ms": 38.09819999969477
+      },
+      "n_tokens_closest_to_222": {
+        "review_id": "train_03424",
+        "n_tokens": 222,
+        "median_ms": 332.76789999990797,
+        "min_ms": 327.73939999970025,
+        "max_ms": 376.7265000005864
+      },
+      "shortest_over_512_tokens": {
+        "review_id": "train_04169",
+        "n_tokens": 513,
+        "median_ms": 376.6643499998281,
+        "min_ms": 371.57810000007885,
+        "max_ms": 403.59730000000127
+      }
+    },
+    "distilbert": {
+      "short_sentence": {
+        "review_id": null,
+        "n_tokens": 7,
+        "median_ms": 17.51910000029966,
+        "min_ms": 17.22799999970448,
+        "max_ms": 23.700600000665872
+      },
+      "n_tokens_closest_to_222": {
+        "review_id": "train_03424",
+        "n_tokens": 222,
+        "median_ms": 162.78879999981655,
+        "min_ms": 159.19430000030843,
+        "max_ms": 168.64279999936116
+      },
+      "shortest_over_512_tokens": {
+        "review_id": "train_04169",
+        "n_tokens": 513,
+        "median_ms": 183.37895000013305,
+        "min_ms": 179.54639999970823,
+        "max_ms": 205.65840000017488
+      }
+    }
+  },
+  "explain": {
+    "bert": {
+      "150": 34.485657100000026,
+      "100": 14.625004500000614,
+      "60": 5.038095899999462,
+      "40": 2.381700699999783
+    },
+    "distilbert": {
+      "150": 17.25413329999992,
+      "100": 7.429016899999624,
+      "60": 2.53683860000001,
+      "40": 1.2129620999994586
+    }
+  },
+  "explain_max_words": {
+    "bert": 60,
+    "distilbert": 100
+  }
+}

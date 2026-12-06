@@ -14,12 +14,11 @@ import random
 import re
 from collections.abc import Sequence
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
-from sklearn.model_selection import train_test_split
 
 from src.config import (
     DATASET_NAME,
@@ -42,7 +41,22 @@ NEGATIONS: frozenset[str] = frozenset(
 )
 # Tokens left behind when apostrophes become spaces ("you've" -> "you ve"); dropped in clean_classical.
 CONTRACTION_FRAGMENTS: frozenset[str] = frozenset({"ve", "re", "ll"})
-CLASSICAL_STOP_WORDS: frozenset[str] = frozenset(ENGLISH_STOP_WORDS) - NEGATIONS
+
+
+@lru_cache(maxsize=1)
+def _classical_stop_words() -> frozenset[str]:
+    """sklearn's English stop words minus negations (sklearn is imported lazily: the CPU demo
+    path must not import it)."""
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+    return frozenset(ENGLISH_STOP_WORDS) - NEGATIONS
+
+
+def __getattr__(name: str):  # `from src.data import CLASSICAL_STOP_WORDS` keeps working
+    if name == "CLASSICAL_STOP_WORDS":
+        return _classical_stop_words()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 _BR_RE = re.compile(r"<br\s*/?>", flags=re.IGNORECASE)
 _WS_RE = re.compile(r"\s+")
@@ -93,11 +107,12 @@ def clean_classical(text: str) -> str:
     text = text.replace("won't", "will not").replace("can't", "cannot")
     text = text.replace("shan't", "shall not").replace("n't", " not")
     text = _NON_ALPHA_RE.sub(" ", text)
+    stop_words = _classical_stop_words()
     tokens = [
         t
         for t in text.split()
         if t in NEGATIONS
-        or (len(t) > 1 and t not in CONTRACTION_FRAGMENTS and t not in CLASSICAL_STOP_WORDS)
+        or (len(t) > 1 and t not in CONTRACTION_FRAGMENTS and t not in stop_words)
     ]
     return " ".join(tokens)
 
@@ -147,6 +162,8 @@ def split_frames(
     val_fraction: float = VAL_FRACTION,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, int]]:
     """Dedupe train, carve a stratified val set, and add `text_clean`. Test is never altered."""
+    from sklearn.model_selection import train_test_split
+
     deduped, stats = dedupe_train(train_df)
 
     test_keys = test_df["text"].map(dedupe_key)

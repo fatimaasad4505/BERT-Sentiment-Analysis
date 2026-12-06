@@ -81,11 +81,25 @@ MODEL_DISPLAY_NAMES = {
     "bert": "BERT-base",
 }
 
+# Phase 5 (CPU demo)
+DEMO_MODELS_DIR = MODELS_DIR / "demo"
+DEMO_RESULTS_DIR = RESULTS_DIR / "demo"
+DEMO_MODEL_KEYS = ("bert", "distilbert")
+DEMO_DEFAULT_MODEL = "bert"
+HF_REPO_NAMES = {
+    "bert": "bert-base-uncased-imdb-sentiment",
+    "distilbert": "distilbert-base-uncased-imdb-sentiment",
+}
+HF_SPACE_NAME = "imdb-sentiment-demo"
+EXPLAIN_CAP_CANDIDATES = (150, 100, 60, 40)
+EXPLAIN_TIME_LIMIT_S = 10.0
+DEMO_MAX_CHARS = 10_000
+
 
 def ensure_dirs() -> None:
     """Create all runtime directories if missing."""
     for d in (DATA_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR, EDA_DIR,
               EDA_FIGURES_DIR, BASELINES_FIGURES_DIR, BASELINES_RESULTS_DIR, BASELINES_MODELS_DIR, CACHE_DIR, LOGS_DIR,
               BERT_RESULTS_DIR, BERT_RUNS_DIR, BERT_MODELS_DIR, CHECKPOINTS_DIR,
-              TEST_RESULTS_DIR, TEST_FIGURES_DIR, EXPLAIN_RESULTS_DIR):
+              TEST_RESULTS_DIR, TEST_FIGURES_DIR, EXPLAIN_RESULTS_DIR, DEMO_RESULTS_DIR):
         d.mkdir(parents=True, exist_ok=True)

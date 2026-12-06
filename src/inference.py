@@ -22,8 +22,6 @@ from src.config import (
     PHASE4_MODELS,
     ROOT,
 )
-from src.data import clean_classical
-from src.evaluate import positive_scores
 
 TRANSFORMER_SELECTION_KEYS = {"bert": "best_bert", "distilbert": "distilbert"}
 _CHUNK_BATCHES = 16  # texts are tokenised in chunks of 16 batches, then batched consecutively
@@ -122,6 +120,9 @@ def predict_baseline(pipeline: Any, raw_texts: list[str]) -> tuple[np.ndarray, n
     The TF-IDF step runs once; pred/score come from the final estimator (identical to
     `pipeline.predict` / `positive_scores(pipeline, ...)`).
     """
+    from src.data import clean_classical
+    from src.evaluate import positive_scores
+
     cleaned = [clean_classical(t) for t in raw_texts]
     X = pipeline[:-1].transform(cleaned)
     clf = pipeline[-1]

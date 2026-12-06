@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -106,6 +108,75 @@ def select_examples(preds: pd.DataFrame, texts: pd.DataFrame, max_words: int = 1
     out = pd.concat(parts, ignore_index=True)
     out = out.rename(columns={"score_bert": "prob_pos"})
     return out[["example_type", "rank", "review_id", "label", "prob_pos", "n_words", "text_clean"]]
+
+
+# ======================================================================= demo highlights (Phase 5)
+_SEGMENT_RE = re.compile(r"(\w+(?:['’]\w+)*)|(\s+)|([^\w\s]+)")
+_P_CLIP = 1e-6
+
+
+def segment_text(text: str) -> list[tuple[str, str]]:
+    """Split `text` into `(segment, kind)`; kind is `word`, `space` or `punct`.
+
+    Concatenating the segments gives back `text` exactly. Words match the regex in `_SEGMENT_RE` (letters/digits with inner apostrophes).
+    """
+    kinds = ("word", "space", "punct")
+    out: list[tuple[str, str]] = []
+    for m in _SEGMENT_RE.finditer(text):
+        out.append((m.group(0), kinds[m.lastindex - 1]))
+    if "".join(seg for seg, _ in out) != text:  # cannot happen: the 3 classes cover every character
+        raise AssertionError("segment_text lost characters")
+    return out
+
+
+def _logit(p: float) -> float:
+    p = min(max(p, _P_CLIP), 1.0 - _P_CLIP)
+    return math.log(p / (1.0 - p))
+
+
+def occlusion_highlights(
+    text: str,
+    model: Any,
+    tokenizer: Any,
+    max_len: int,
+    strategy: str,
+    device: str,
+    max_words: int,
+    batch_size: int = 32,
+) -> list[tuple[str, float | None]]:
+    """Per-segment log-odds occlusion scores of `text` (positive = pushes towards positive).
+
+    The user's original text is segmented; variant i is the original with word i removed (all other
+    segments kept), then `clean_light`. Score_i = logit(p_base) - logit(p_i), probabilities clipped to
+    [1e-6, 1 - 1e-6]; base = `clean_light(text)`. Words get their score, spaces and punctuation `None`.
+    Raises ValueError for 0 words or more than `max_words` words. fp16 is off (CPU demo).
+
+    Occlusion shows how much removing each word changes this model's output on this input. It is not a
+    full explanation and is unreliable when a word's effect depends on other words (e.g. "not ... good").
+    """
+    segments = segment_text(text)
+    word_idx = [i for i, (_, kind) in enumerate(segments) if kind == "word"]
+    if not word_idx:
+        raise ValueError("Cannot explain a text without words")
+    if len(word_idx) > max_words:
+        raise ValueError(f"Text has {len(word_idx)} words; at most {max_words} can be explained")
+    parts = [seg for seg, _ in segments]
+    variants = [clean_light("".join(parts[:i] + parts[i + 1 :])) for i in word_idx]
+    _, probs, _ = predict_transformer(
+        model, tokenizer, [clean_light(text), *variants], max_len, strategy, batch_size, device, False
+    )
+    base = _logit(float(probs[0]))
+    scores = {i: base - _logit(float(p)) for i, p in zip(word_idx, probs[1:], strict=True)}
+    return [(seg, scores.get(i)) for i, (seg, _) in enumerate(segments)]
+
+
+def normalise_for_display(highlights: list[tuple[str, float | None]]) -> list[tuple[str, float | None]]:
+    """Divide word scores by the largest absolute word score (all 0.0 if that is 0), round to 3 decimals."""
+    peak = max((abs(s) for _, s in highlights if s is not None), default=0.0)
+    return [
+        (seg, None if s is None else (round(s / peak, 3) if peak > 0 else 0.0))
+        for seg, s in highlights
+    ]
 
 
 # ======================================================================= figures (read saved files only)
