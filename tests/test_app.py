@@ -290,9 +290,10 @@ def test_live_app():
 
     from gradio_client import Client
 
-    port = 7861
+    port = int(os.environ.get("DEMO_TEST_PORT", "7861"))
     py = os.environ.get("DEMO_TEST_PYTHON") or sys.executable
     env = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "GRADIO_ANALYTICS_ENABLED": "False"}
+    (ROOT / "data" / "logs").mkdir(parents=True, exist_ok=True)
     log = open(ROOT / "data" / "logs" / "live_app_test.log", "w", encoding="utf-8")  # noqa: SIM115
     proc = subprocess.Popen([py, str(APP_PY), "--port", str(port)], cwd=ROOT, env=env, stdout=log, stderr=log)
     try:
