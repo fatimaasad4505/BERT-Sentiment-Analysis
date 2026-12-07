@@ -3,7 +3,7 @@
 The demo is a local web page (Gradio) that runs five sentiment models on the CPU. After the one-time setup it works fully offline.
 
 ## 1. What to bring
-- **The code**: it comes from GitHub with `git clone <REPO_URL>` (needs internet once).
+- **The code**: it comes from GitHub with `git clone https://github.com/fatimaasad4505/BERT-Sentiment-Analysis.git` (needs internet once).
 - **`models\demo\` on a USB drive** (not in git). Total size: **682 MB** (BERT 419 MB, DistilBERT 257 MB, the three TF-IDF models 3-4 MB each). Format the drive exFAT or NTFS (FAT32 cannot hold the BERT file reliably).
 
   USB layout:
@@ -22,8 +22,8 @@ The demo is a local web page (Gradio) that runs five sentiment models on the CPU
 1. Install **Python 3.12** from https://www.python.org/downloads/ and tick "Install launcher for all users" (this gives the `py` command).
 2. Clone the repository and open PowerShell in it:
    ```powershell
-   git clone <REPO_URL>
-   cd bert-imdb-sentiment
+   git clone https://github.com/fatimaasad4505/BERT-Sentiment-Analysis.git
+   cd BERT-Sentiment-Analysis
    ```
 3. Copy the models from the USB drive (replace `E:` with the drive letter):
    ```powershell

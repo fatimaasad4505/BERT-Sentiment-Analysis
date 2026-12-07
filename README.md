@@ -58,8 +58,8 @@ The code comes from GitHub; the five model folders (682 MB, not in git) come fro
 1. Install **Python 3.12** from https://www.python.org/downloads/ and tick "Install launcher for all users" (this gives the `py` command).
 2. Clone the repository:
    ```powershell
-   git clone <REPO_URL>
-   cd bert-imdb-sentiment
+   git clone https://github.com/fatimaasad4505/BERT-Sentiment-Analysis.git
+   cd BERT-Sentiment-Analysis
    ```
 3. Copy the `models\demo` folder from the USB drive into the repository, so that `models\demo\bert\model.safetensors` exists:
    ```powershell
@@ -67,7 +67,7 @@ The code comes from GitHub; the five model folders (682 MB, not in git) come fro
    ```
    (replace `E:` with the USB drive letter). The result must look like this:
    ```
-   bert-imdb-sentiment\models\demo\
+   BERT-Sentiment-Analysis\models\demo\
    ├── bert\         (config.json, demo_config.json, model.safetensors, tokenizer.json, tokenizer_config.json)
    ├── distilbert\   (same five files)
    ├── svm\          (demo_config.json, model.joblib)
