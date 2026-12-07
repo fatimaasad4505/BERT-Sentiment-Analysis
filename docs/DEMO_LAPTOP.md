@@ -3,22 +3,43 @@
 The demo is a local web page (Gradio) that runs five sentiment models on the CPU. After the one-time setup it works fully offline.
 
 ## 1. What to bring
-- **The repo**: `git clone` it, or copy a zip of the project folder.
-- **`models\demo\` with all 5 folders** (`bert`, `distilbert`, `svm`, `lr`, `nb`) on a USB drive. They are not in git. Total size: **about 682 MB** (BERT 419 MB, DistilBERT 257 MB, the three TF-IDF models about 10 MB). Format the drive exFAT or NTFS (FAT32 cannot hold the BERT file reliably).
-- The **recorded video** of the demo (backup).
+- **The code**: it comes from GitHub with `git clone <REPO_URL>` (needs internet once).
+- **`models\demo\` on a USB drive** (not in git). Total size: **682 MB** (BERT 419 MB, DistilBERT 257 MB, the three TF-IDF models 3-4 MB each). Format the drive exFAT or NTFS (FAT32 cannot hold the BERT file reliably).
+
+  USB layout:
+  ```
+  <USB>\models\demo\
+  ├── bert\         (config.json, demo_config.json, model.safetensors, tokenizer.json, tokenizer_config.json)
+  ├── distilbert\   (same five files)
+  ├── svm\          (demo_config.json, model.joblib)
+  ├── lr\           (demo_config.json, model.joblib)
+  └── nb\           (demo_config.json, model.joblib)
+  ```
+  Target layout in the clone: the same folder at `<repo>\models\demo\`, so that `<repo>\models\demo\bert\model.safetensors` exists.
+- The **recorded video** of the demo (fallback).
 
 ## 2. One-time setup (needs internet, about 10 minutes)
 1. Install **Python 3.12** from https://www.python.org/downloads/ and tick "Install launcher for all users" (this gives the `py` command).
-2. Open PowerShell in the project folder and allow local scripts once:
+2. Clone the repository and open PowerShell in it:
+   ```powershell
+   git clone <REPO_URL>
+   cd bert-imdb-sentiment
+   ```
+3. Copy the models from the USB drive (replace `E:` with the drive letter):
+   ```powershell
+   robocopy "E:\models\demo" "$PWD\models\demo" /E
+   ```
+4. Allow local scripts once:
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    ```
-3. Copy the 5 folders from the USB drive into `models\demo\` inside the project.
-4. Run the setup (creates `.venv-demo`, installs packages, runs a self-check):
+5. Run the setup (creates `.venv-demo`, installs about 1 GB of packages, runs a self-check):
    ```powershell
    .\scripts\setup_demo.ps1
    ```
    It ends with a table and `ALL CHECKS PASSED`. That line proves this laptop gives the same predictions as the build PC.
+
+**Before you leave home:** run `.\.venv-demo\Scripts\python.exe scripts\check_demo.py` on the presentation laptop (all rows must be PASS) and keep the recorded video on the laptop and on the USB drive.
 
 ## 3. Start the demo
 ```powershell

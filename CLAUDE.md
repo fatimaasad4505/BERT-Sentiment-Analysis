@@ -196,7 +196,7 @@ Phase 3 done (2026-12-05) — final BERT `p3_bert_L256_head_tail_lr2e-5_s42`: va
 
 Phase 4A done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402 [0.9372, 0.9432]; DistilBERT F1 0.9283; best baseline SVM F1 0.8914; BERT vs SVM McNemar p = 8.1e-126 (Holm 1.6e-125). Next: Phase 4B evaluation notebook.
 
-Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT error causes: mixed_sentiment 17, sarcasm_irony 6, comparison_to_other_works 5 (of 40 tagged errors; label_noise 4, verdict_truncated 3). Next: Phase 4C explainability and robustness.
+Phase 4B done (2026-12-06) — evaluation notebook sections 0–8; top BERT error causes: mixed_sentiment 18, sarcasm_irony 5, comparison_to_other_works 5 (of 40 tagged errors; label_noise 4, verdict_truncated 3). Next: Phase 4C explainability and robustness.
 
 Phase 4 done (2026-12-06) — test: BERT acc 0.9395 / F1 0.9402; DistilBERT F1 0.9283; best baseline TF-IDF + Linear SVM F1 0.8914; negation pairs flipped correctly: BERT 7/8, SVM 2/8. Next: Phase 5 demo app.
 
@@ -207,3 +207,5 @@ Phase 5B done (2026-12-06) — all 5 models behind one interface; baseline expor
 Phase 5C done (2026-12-06) — Gradio app with 5 models + compare-all runs offline on CPU from a fresh venv; check_demo all PASS. Next: Phase 5C2.
 
 Phase 5C2 done (2026-12-07) — preprocessing walkthrough tab; step chains proven equal to the real pipelines on validation. Next: Phase 5D handover (README, fresh-clone check, GitHub push).
+
+Phase 5 handover (2026-12-07) — course-only decision: no Hugging Face publishing (no model repos, Space or model cards); the laptop gets code with `git clone` and `models/demo/` (682 MB) from a USB drive; fallback order on presentation day: local app, then a recorded video. Fresh-clone rehearsal (clone in a path with a space, own `.venv-demo`, `models/demo` copied with robocopy, `setup_demo.ps1 -SkipInstall`): `check_demo.py` ALL CHECKS PASSED (13 checks); live app test on port 7863 passed (both tabs' endpoints). Test-only fixes from the rehearsal: `DEMO_TEST_PORT` env var and the log folder is created in `tests/test_app.py`. README rewritten (`README.md`). Phase 5 done (2026-12-07) — GitHub push pending.
