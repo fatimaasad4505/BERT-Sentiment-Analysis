@@ -1,7 +1,7 @@
 """Gradio demo: IMDb sentiment, BERT vs classical models (CPU only).
 
 Run from the repo root: `.venv/Scripts/python.exe app/app.py` (or `.venv-demo` on the demo laptop).
-The same file is the entry point (`app.py`) of the Hugging Face Space folder.
+Course project: the app runs locally only (no hosted deployment).
 """
 
 from __future__ import annotations
@@ -226,10 +226,7 @@ def main(argv: list[str] | None = None) -> None:
     models = load_models(keys, resolve_hub_user(args.hub_user, APP_DIR))
     demo = build_ui(models, load_examples())
     demo.queue()
-    if os.environ.get("SPACE_ID"):
-        demo.launch()
-    else:
-        demo.launch(server_name=args.host, server_port=args.port, share=False, inbrowser=args.open)
+    demo.launch(server_name=args.host, server_port=args.port, share=False, inbrowser=args.open)
 
 
 if __name__ == "__main__":

@@ -95,7 +95,6 @@ HF_REPO_NAMES = {
     "bert": "bert-base-uncased-imdb-sentiment",
     "distilbert": "distilbert-base-uncased-imdb-sentiment",
 }
-HF_SPACE_NAME = "imdb-sentiment-demo"
 EXPLAIN_CAP_CANDIDATES = (150, 100, 60, 40)
 EXPLAIN_TIME_LIMIT_S = 10.0
 DEMO_MAX_CHARS = 10_000

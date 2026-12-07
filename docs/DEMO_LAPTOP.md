@@ -6,7 +6,6 @@ The demo is a local web page (Gradio) that runs five sentiment models on the CPU
 - **The repo**: `git clone` it, or copy a zip of the project folder.
 - **`models\demo\` with all 5 folders** (`bert`, `distilbert`, `svm`, `lr`, `nb`) on a USB drive. They are not in git. Total size: **about 682 MB** (BERT 419 MB, DistilBERT 257 MB, the three TF-IDF models about 10 MB). Format the drive exFAT or NTFS (FAT32 cannot hold the BERT file reliably).
 - The **recorded video** of the demo (backup).
-- HF Space: added in Session 5D
 
 ## 2. One-time setup (needs internet, about 10 minutes)
 1. Install **Python 3.12** from https://www.python.org/downloads/ and tick "Install launcher for all users" (this gives the `py` command).
@@ -40,8 +39,7 @@ The browser opens at http://127.0.0.1:7860 after about 20-60 seconds (the models
 - [ ] Notifications off (Focus assist / Do not disturb); close heavy apps (browsers with many tabs, Teams, Zoom).
 - [ ] Start the app **10 minutes early** and click every example once (the first call is slower).
 - [ ] Open the notebooks and figures you want to show.
-- [ ] Wake the HF Space 10 minutes early (free Spaces sleep after inactivity).
-- [ ] Recorded video ready on the desktop.
+- [ ] Fallback order if something breaks: local app → recorded video (copy it to the laptop desktop).
 
 ## 6. Troubleshooting
 | Problem | Fix |

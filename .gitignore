@@ -8,3 +8,9 @@ wandb/
 .ruff_cache/
 *.pyc
 .venv-demo/
+.venv*/
+deploy/
+.env
+.env.*
+*.log
+checkpoints/
