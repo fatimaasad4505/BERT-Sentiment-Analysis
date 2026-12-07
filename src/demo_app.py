@@ -15,7 +15,14 @@ from typing import Any
 import gradio as gr
 import pandas as pd
 
-from src.config import DEMO_ALL_KEYS, EXPLAIN_RESULTS_DIR, MODEL_DISPLAY_NAMES
+from src import preprocess_steps as ps
+from src.config import (
+    DEMO_ALL_KEYS,
+    EXPLAIN_RESULTS_DIR,
+    MANIFEST_PATH,
+    MODEL_DISPLAY_NAMES,
+    TEST_DONE_MARKER,
+)
 from src.demo_model import validate_text
 from src.demo_registry import (
     agreement_sentence,
@@ -237,7 +244,161 @@ def about_markdown(models: dict[str, Any]) -> str:
                         "### Known weak spots", "\n".join(weak), robustness_note])
 
 
+# ----------------------------------------------------------------------------- preprocessing walkthrough (5C2)
+DEFAULT_REVIEW = (
+    "I didn't expect much from this film.<br /><br />The acting WASN'T bad at all, and the ending was "
+    "GREAT!!! 9/10 - I'd watch it again."
+)
+PIPELINE_NAMES = list(ps.PIPELINE_CHOICES)
+WALK_COLOR_MAP = ps.STEP_COLOR_MAP
+WALK_HINT = "Click **1. Raw review** to start. Each button unlocks the next step."
+
+
+def pipeline_key(pipeline_name: str) -> str:
+    try:
+        return ps.PIPELINE_CHOICES[pipeline_name]
+    except KeyError as exc:
+        raise gr.Error(f"Unknown pipeline {pipeline_name!r}.") from exc
+
+
+def step_button_labels(pipeline_name: str) -> list[str]:
+    return [f"{i}. {t}" for i, t in enumerate(ps.STEP_TITLES[pipeline_key(pipeline_name)], 1)]
+
+
+def button_flags(pipeline_name: str, unlocked: int) -> list[bool]:
+    """`interactive` flag of every step button of the pipeline: step 1..`unlocked` are enabled."""
+    n = len(ps.STEP_TITLES[pipeline_key(pipeline_name)])
+    return [i < unlocked for i in range(n)]
+
+
+def legend_markdown(display: list[tuple[str, str | None]]) -> str:
+    """Colour legend for the labels that occur in `display` (matches `WALK_COLOR_MAP`)."""
+    seen = [lab for lab in ps.STEP_COLOR_MAP if any(lb == lab for _, lb in display)]
+    if not seen:
+        return ""
+    chips = [f"<span style='background:{ps.STEP_COLOR_MAP[lab]};padding:0 6px;border-radius:3px'>{lab}</span> "
+             f"{ps.LABEL_HELP[lab]}" for lab in seen]
+    return "**Legend:** " + " &nbsp;·&nbsp; ".join(chips)
+
+
+def _panel(step: ps.Step, number: int, total: int) -> dict[str, Any]:
+    return {
+        "number": number, "total": total, "key": step.key, "title": step.title, "explanation": step.explanation,
+        "summary": step.stats["summary"], "table_note": step.stats.get("table_note"),
+        "display": step.display, "legend": legend_markdown(step.display), "table": step.table,
+    }
+
+
+def _steps(models: dict[str, Any], pipeline_name: str, text: str, upto: int | None) -> list[ps.Step]:
+    key = pipeline_key(pipeline_name)
+    try:
+        return ps.make_steps(key, text, models, upto=upto)
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise gr.Error(str(exc)) from exc
+
+
+def walkthrough_step(models: dict[str, Any], pipeline_name: str, text: str, k: int,
+                     unlocked: int) -> tuple[list[dict], int]:
+    """View for step `k` (1-based) and the new number of unlocked steps (k+1 at least, never fewer)."""
+    n = len(ps.STEP_TITLES[pipeline_key(pipeline_name)])
+    k = int(k)
+    if not 1 <= k <= n:
+        raise gr.Error(f"Step must be between 1 and {n}.")
+    steps = _steps(models, pipeline_name, text, k)
+    return [_panel(steps[k - 1], k, n)], min(n, max(int(unlocked), k + 1))
+
+
+def walkthrough_all(models: dict[str, Any], pipeline_name: str, text: str) -> tuple[list[dict], int]:
+    steps = _steps(models, pipeline_name, text, None)
+    return [_panel(s, i, len(steps)) for i, s in enumerate(steps, 1)], len(steps)
+
+
+def walkthrough_reset() -> tuple[list[dict], int]:
+    return [], 1
+
+
+def _table_records(table: pd.DataFrame | None) -> list[dict] | None:
+    if table is None:
+        return None
+    return json.loads(table.to_json(orient="records"))
+
+
+def _api_payload(pipeline_name: str, panel: dict) -> dict[str, Any]:
+    return {"pipeline": pipeline_key(pipeline_name), "step": panel["number"], "of": panel["total"],
+            "title": panel["title"], "explanation": panel["explanation"], "summary": panel["summary"],
+            "display": [[seg, lab] for seg, lab in panel["display"]], "table": _table_records(panel["table"])}
+
+
+def preprocess_step_api(models: dict[str, Any], pipeline_name: str, text: str, step: int) -> dict[str, Any]:
+    view, _ = walkthrough_step(models, pipeline_name, text, int(step), 1)
+    return _api_payload(pipeline_name, view[0])
+
+
+def preprocess_all_api(models: dict[str, Any], pipeline_name: str, text: str) -> dict[str, Any]:
+    view, _ = walkthrough_all(models, pipeline_name, text)
+    return {"pipeline": pipeline_key(pipeline_name), "steps": [_api_payload(pipeline_name, p) for p in view]}
+
+
+def _read_json(path: Path) -> dict | None:
+    if not Path(path).exists():
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def dataset_prep_markdown(manifest_path: Path = MANIFEST_PATH, done_path: Path = TEST_DONE_MARKER) -> str:
+    """How the dataset was prepared, read from the Phase 1 manifest and the Phase 4 marker (nothing typed by hand)."""
+    m = _read_json(manifest_path)
+    if m is None:
+        return "The dataset preparation record (`results/data_split_manifest.json`) is not available here."
+    rows, dd = m["rows"], m["dedupe"]
+    raw_train = rows["train"] + rows["val"] + dd["train_total_rows_dropped"]
+    total = raw_train + rows["test"]
+    lines = [
+        (f"- The dataset is **{total:,} labelled IMDb reviews** ({m['dataset_name']}): {raw_train:,} for training "
+         f"and {rows['test']:,} for testing, half positive and half negative."),
+        (f"- **{dd['train_duplicate_rows_dropped']:,} duplicate training reviews** were removed "
+         f"({dd['train_conflict_groups']} duplicate groups had conflicting labels)."),
+        (f"- A **stratified {m['val_fraction']:.0%} validation split** (same share of positive and negative) was "
+         f"set aside from the cleaned training reviews (random seed {m['seed']})."),
+        f"- Final sizes: **{rows['train']:,} train / {rows['val']:,} validation / {rows['test']:,} test**.",
+    ]
+    done = _read_json(done_path)
+    if done is not None:
+        lines.append(f"- The {rows['test']:,} test reviews were used **only once**, for the final evaluation "
+                     f"(Phase 4, {str(done['timestamp_utc'])[:10]}); no model or setting was chosen with them.")
+    else:
+        lines.append(f"- The {rows['test']:,} test reviews are kept for one final evaluation only.")
+    lines.append("- None of this changes the text itself; the cleaning steps below do.")
+    return "\n".join(lines)
+
+
 __all__ = [
-    "DISPLAY_TO_KEY", "HIGHLIGHT_COLOR_MAP", "LEGEND_MD", "about_markdown", "compare_handler", "explain_handler", "header_markdown",
-    "load_models", "predict_handler", "resolve_hub_user", "score_to_label",
+    "DEFAULT_REVIEW",
+    "DISPLAY_TO_KEY",
+    "HIGHLIGHT_COLOR_MAP",
+    "LEGEND_MD",
+    "PIPELINE_NAMES",
+    "WALK_COLOR_MAP",
+    "WALK_HINT",
+    "about_markdown",
+    "button_flags",
+    "compare_handler",
+    "dataset_prep_markdown",
+    "explain_handler",
+    "header_markdown",
+    "legend_markdown",
+    "load_models",
+    "pipeline_key",
+    "predict_handler",
+    "preprocess_all_api",
+    "preprocess_step_api",
+    "resolve_hub_user",
+    "score_to_label",
+    "step_button_labels",
+    "walkthrough_all",
+    "walkthrough_reset",
+    "walkthrough_step",
 ]

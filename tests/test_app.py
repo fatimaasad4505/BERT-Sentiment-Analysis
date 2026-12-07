@@ -14,8 +14,10 @@ from types import SimpleNamespace
 import gradio as gr
 import pandas as pd
 import pytest
+import test_preprocess_steps as tps
 
 import src.demo_app as da
+import src.preprocess_steps as ps
 from src.config import DEMO_ALL_KEYS, DEMO_MODELS_DIR, MODEL_DISPLAY_NAMES, ROOT
 
 APP_PY = ROOT / "app" / "app.py"
@@ -180,6 +182,102 @@ def test_import_app_loads_no_model(monkeypatch):
     assert callable(mod.main) and callable(mod.build_ui)
 
 
+# ----------------------------------------------------------------------------- preprocessing walkthrough (5C2)
+CLASSICAL_NAME, BERT_NAME = da.PIPELINE_NAMES
+
+
+@pytest.fixture()
+def walk_models(monkeypatch):
+    monkeypatch.setattr(ps, "predict_any", lambda m, t: {"prob_pos": 0.9, "pred": 1, "label": "positive",
+                                                          "n_tokens": 12, "truncation_note": ""})
+    bert = SimpleNamespace(key="bert", tokenizer=tps.FakeTok(), max_len=256, strategy="head_tail")
+    return {"lr": SimpleNamespace(key="lr", pipeline=tps._tiny_pipeline()), "bert": bert}
+
+
+def test_step_click_returns_step_and_unlocks_next(walk_models):
+    n = len(ps.STEP_TITLES["classical"])
+    panels, unlocked = da.walkthrough_step(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, 1, 1)
+    assert [p["number"] for p in panels] == [1] and panels[0]["title"] == "Raw review" and unlocked == 2
+    assert da.button_flags(CLASSICAL_NAME, unlocked) == [True, True] + [False] * (n - 2)
+    panels, unlocked = da.walkthrough_step(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, 4, unlocked + 2)
+    assert panels[0]["number"] == 4 and panels[0]["key"] == "lowercase" and unlocked == 5
+    panels, unlocked2 = da.walkthrough_step(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, 2, unlocked)
+    assert panels[0]["key"] == "html" and unlocked2 == unlocked  # clicking an earlier step never locks buttons
+    panels, unlocked = da.walkthrough_step(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, n, n)
+    assert unlocked == n and panels[0]["summary"].startswith("sum of contributions")
+    for bad in (0, n + 1):
+        with pytest.raises(gr.Error):
+            da.walkthrough_step(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, bad, 1)
+
+
+def test_reset_and_labels():
+    panels, unlocked = da.walkthrough_reset()
+    assert panels == [] and unlocked == 1
+    for name in da.PIPELINE_NAMES:
+        flags = da.button_flags(name, unlocked)
+        assert flags[0] and not any(flags[1:])
+        labels = da.step_button_labels(name)
+        assert labels[0] == "1. Raw review" and len(labels) == len(flags)
+    assert da.step_button_labels(BERT_NAME)[3] == "4. Truncation"
+
+
+def test_show_all_returns_every_step(walk_models):
+    for name, key in ((CLASSICAL_NAME, "classical"), (BERT_NAME, "bert")):
+        panels, unlocked = da.walkthrough_all(walk_models, name, da.DEFAULT_REVIEW)
+        assert [p["title"] for p in panels] == ps.STEP_TITLES[key] and unlocked == len(panels)
+        assert all(p["summary"] for p in panels)
+
+
+def test_bert_pipeline_handler_without_real_model(walk_models):
+    long_text = " ".join(f"w{i}" for i in range(600))
+    panels, unlocked = da.walkthrough_step(walk_models, BERT_NAME, long_text, 4, 1)
+    p = panels[0]
+    assert p["key"] == "truncation" and unlocked == 5 and "first 64 + last 190" in p["summary"]
+    assert {lab for _, lab in p["display"] if lab} == {"kept", "dropped (truncation)"} and "dropped" in p["legend"]
+    panels, _ = da.walkthrough_step(walk_models, BERT_NAME, da.DEFAULT_REVIEW, 7, 7)
+    assert panels[0]["summary"] == "P(positive) = 0.900 → positive"
+    panels, _ = da.walkthrough_step(walk_models, BERT_NAME, da.DEFAULT_REVIEW, 6, 6)
+    assert len(panels[0]["table"]) <= ps.TABLE_ROWS_POSITIONS and panels[0]["table_note"]
+
+
+def test_walkthrough_invalid_input_and_missing_model(walk_models):
+    with pytest.raises(gr.Error):
+        da.walkthrough_step(walk_models, CLASSICAL_NAME, "  ", 1, 1)
+    with pytest.raises(gr.Error):
+        da.walkthrough_all(walk_models, CLASSICAL_NAME, "x" * 10_001)
+    with pytest.raises(gr.Error):
+        da.walkthrough_step({}, BERT_NAME, da.DEFAULT_REVIEW, 1, 1)
+    with pytest.raises(gr.Error):
+        da.walkthrough_step(walk_models, "nope", da.DEFAULT_REVIEW, 1, 1)
+
+
+def test_preprocess_api_payloads_are_json(walk_models):
+    one = da.preprocess_step_api(walk_models, CLASSICAL_NAME, da.DEFAULT_REVIEW, 10)
+    assert one["step"] == 10 and one["table"] and one["display"]
+    allp = da.preprocess_all_api(walk_models, BERT_NAME, da.DEFAULT_REVIEW)
+    assert [s["step"] for s in allp["steps"]] == list(range(1, 8))
+    json.dumps([one, allp])
+
+
+def test_legend_matches_color_map():
+    disp = [("a", "removed"), ("b", None), ("c", "kept negation")]
+    md = da.legend_markdown(disp)
+    assert ps.STEP_COLOR_MAP["removed"] in md and ps.STEP_COLOR_MAP["kept negation"] in md and "added" not in md
+    assert da.legend_markdown([("a", None)]) == ""
+    assert {lab for lab in ps.LABEL_HELP} == set(ps.STEP_COLOR_MAP) == set(da.WALK_COLOR_MAP)
+
+
+def test_dataset_prep_markdown_reads_files(tmp_path):
+    md = da.dataset_prep_markdown()
+    m = json.loads((ROOT / "results" / "data_split_manifest.json").read_text(encoding="utf-8"))
+    for n in (m["rows"]["train"], m["rows"]["val"], m["rows"]["test"], m["dedupe"]["train_duplicate_rows_dropped"]):
+        assert f"{n:,}" in md
+    assert "50,000" in md and "only once" in md
+    assert "not available" in da.dataset_prep_markdown(tmp_path / "missing.json")
+    assert "kept for one final evaluation" in da.dataset_prep_markdown(ROOT / "results" / "data_split_manifest.json",
+                                                                        tmp_path / "none.json")
+
+
 def _port_free(port: int) -> bool:
     with socket.socket() as s:
         return s.connect_ex(("127.0.0.1", port)) != 0
@@ -224,6 +322,19 @@ def test_live_app():
         assert len(rows) == 5 and sentence
         got = {MODEL_DISPLAY_NAMES[k]: ex[2]["predictions_at_build"][k].capitalize() for k in DEMO_ALL_KEYS}
         assert {r[0]: r[2] for r in rows} == got
+        lr_label, _d, _h = client.predict("TF-IDF + Logistic Regression", da.DEFAULT_REVIEW, api_name="/predict")
+        lr_label = lr_label["label"] if isinstance(lr_label, dict) else lr_label
+        for name, key in zip(da.PIPELINE_NAMES, ("classical", "bert"), strict=True):
+            n = len(ps.STEP_TITLES[key])
+            for k in range(1, n + 1):
+                r = client.predict(name, da.DEFAULT_REVIEW, k, api_name="/preprocess_step")
+                assert r["step"] == k and r["title"] == ps.STEP_TITLES[key][k - 1] and r["summary"] and r["explanation"]
+                assert r["display"] or r["table"]
+                if key == "classical" and k == n:
+                    assert r["summary"].endswith(lr_label.lower())
+            everything = client.predict(name, da.DEFAULT_REVIEW, api_name="/preprocess_all")
+            assert [s["title"] for s in everything["steps"]] == ps.STEP_TITLES[key]
+            assert all(s["summary"] and (s["display"] or s["table"]) for s in everything["steps"])
     finally:
         client = None
         subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False)

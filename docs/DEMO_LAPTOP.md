@@ -33,6 +33,7 @@ The browser opens at http://127.0.0.1:7860 after about 20-60 seconds (the models
 3. **Negation example** → *Compare all models*: BERT gets it right, the other four models get it wrong (the agreement sentence says who disagrees).
 4. **Sarcasm example** (known failure) → *Predict*: BERT is confidently wrong. The words are positive, the meaning is negative.
 5. **Long review** → *Predict*: read the truncation note (BERT reads only part), then *Compare all models*.
+6. Tab **How we preprocess text**: keep *TF-IDF models* and the default review, click the buttons **1 → 11** (each unlocks the next): `<br />` disappears, "WASN'T" becomes "was not", stop words turn red but the negations stay green, and step 11 shows exactly why Logistic Regression says Positive or Negative. Then switch to *BERT / DistilBERT*, pick the **Long review** example and click steps **3 and 4**: the grey tokens in the middle are cut off (first 64 + last 190 are kept). *Show all steps* shows the whole chain at once.
 
 ## 5. Presentation-day checklist
 - [ ] Charger plugged in; power plan **High performance**; sleep and screen-off set to Never.
